@@ -1,23 +1,33 @@
 import React from 'react';
 import { BookOpen, Settings, Bot, Share2, Plus, Sparkles } from 'lucide-react';
 
+interface CategoryCounts {
+  all: number;
+  edm: number;
+  cnc: number;
+  robot: number;
+  auxiliary: number;
+}
+
 interface CategoryBarProps {
   selectedCategory: string;
   onSelectCategory: (cat: string) => void;
   onOpenNewModal: () => void;
+  counts?: CategoryCounts;
 }
 
 export const CategoryBar: React.FC<CategoryBarProps> = ({
   selectedCategory,
   onSelectCategory,
   onOpenNewModal,
+  counts = { all: 0, edm: 0, cnc: 0, robot: 0, auxiliary: 0 },
 }) => {
   const categories = [
-    { id: 'all', label: 'Tất cả (1,376)', icon: Sparkles },
-    { id: 'edm', label: 'EDM (486)', icon: BookOpen },
-    { id: 'cnc', label: 'CNC (532)', icon: Settings },
-    { id: 'robot', label: 'Robot (98)', icon: Bot },
-    { id: 'auxiliary', label: 'Hệ thống phụ trợ (260)', icon: Share2 },
+    { id: 'all', label: `Tất cả (${counts.all})`, icon: Sparkles },
+    { id: 'edm', label: `EDM (${counts.edm})`, icon: BookOpen },
+    { id: 'cnc', label: `CNC (${counts.cnc})`, icon: Settings },
+    { id: 'robot', label: `Robot (${counts.robot})`, icon: Bot },
+    { id: 'auxiliary', label: `Hệ thống phụ trợ (${counts.auxiliary})`, icon: Share2 },
   ];
 
   return (
@@ -32,15 +42,15 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
             <button
               key={cat.id}
               onClick={() => onSelectCategory(cat.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all duration-150 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-[#1864f3] text-white shadow-sm shadow-blue-500/20'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50 hover:border-slate-300'
+                  ? 'bg-[#004ac6] text-white shadow-sm'
+                  : 'bg-white text-[#565e74] border border-[#dce9ff] hover:bg-[#eff4ff] hover:text-[#0b1c30]'
               }`}
             >
               <Icon
                 className={`w-3.5 h-3.5 ${
-                  isActive ? 'text-white stroke-[2.2]' : 'text-slate-500'
+                  isActive ? 'text-white stroke-[2.2]' : 'text-[#565e74]'
                 }`}
               />
               <span>{cat.label}</span>
@@ -52,7 +62,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
       {/* Post Incident Button */}
       <button
         onClick={onOpenNewModal}
-        className="px-4 py-2 bg-[#1864f3] hover:bg-[#1456d8] active:bg-[#0f4ac2] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm shadow-blue-500/25 transition-all duration-150 cursor-pointer"
+        className="px-4 py-2 bg-[#004ac6] hover:bg-[#003ea8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
       >
         <Plus className="w-4 h-4 stroke-[2.5]" />
         <span>Đăng ca sự cố</span>

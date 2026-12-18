@@ -110,7 +110,7 @@ export const LifecycleDetailDrawer: React.FC<LifecycleDetailDrawerProps> = ({
                       isPast
                         ? 'bg-emerald-600 text-white'
                         : isCurrent
-                        ? 'bg-blue-600 text-white ring-4 ring-blue-500/20 shadow-md shadow-blue-500/30 animate-pulse'
+                        ? 'bg-blue-600 text-white ring-4 ring-blue-500/20 shadow-md shadow-blue-500/30'
                         : 'bg-[#12234a] text-slate-400'
                     }`}
                   >

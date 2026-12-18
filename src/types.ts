@@ -250,6 +250,8 @@ export interface ApprovalQueueItem {
   };
   ratingStars: number;
   reviewerNotes?: string;
+  linkedIncidentId?: string;
+  linkedCaseId?: string;
 }
 
 export interface AuditLogItem {

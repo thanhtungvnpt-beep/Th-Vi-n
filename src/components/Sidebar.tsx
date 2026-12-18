@@ -33,7 +33,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Workflow,
       badge: lifecycleAlertCount,
     },
-    { id: 'docs', label: 'Thư viện thiết bị', icon: FileText },
     { id: 'incidents', label: 'Xử lý sự cố', icon: Wrench },
     { id: 'improvement', label: 'Cải tiến kỹ thuật', icon: TrendingUp },
     { id: 'community', label: 'Cộng đồng kỹ thuật', icon: Users },
@@ -54,7 +53,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav className="p-3 space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = activeNav === item.id;
+          const isActive =
+            activeNav === item.id || (item.id === 'home' && activeNav === 'docs');
 
           return (
             <button

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   MessageSquare,
   Users,
@@ -8,16 +8,14 @@ import {
   Filter,
   Search,
   RotateCcw,
-  ChevronDown,
   Eye,
   ThumbsUp,
-  Clock,
   Flame,
   Award,
   ArrowRight,
   Check,
-  Share2,
   Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import { DiscussionItem } from '../../types';
 
@@ -25,29 +23,85 @@ interface CommunityModuleProps {
   discussions: DiscussionItem[];
   onOpenNewModal: () => void;
   onSelectDiscussion?: (item: DiscussionItem) => void;
+  searchQuery?: string;
 }
 
 export const CommunityModule: React.FC<CommunityModuleProps> = ({
   discussions,
   onOpenNewModal,
   onSelectDiscussion,
+  searchQuery = '',
 }) => {
   const [activeTopic, setActiveTopic] = useState('all');
   const [activeSort, setActiveSort] = useState('latest');
   const [keyword, setKeyword] = useState('');
   const [deviceModel, setDeviceModel] = useState('Tất cả');
   const [vendor, setVendor] = useState('Tất cả');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'discussing' | 'solved' | 'pending_confirm'>('all');
+
+  const stats = useMemo(() => {
+    const solved = discussions.filter((d) => d.status === 'solved').length;
+    const discussing = discussions.filter((d) => d.status === 'discussing').length;
+    const pendingConfirm = discussions.filter((d) => d.status === 'pending_confirm').length;
+    return {
+      total: discussions.length,
+      solved,
+      discussing,
+      pendingConfirm,
+      helpfulRate: discussions.length > 0 ? Math.round((solved / discussions.length) * 100) : 98,
+      byTopic: {
+        qa: discussions.filter((d) => d.topic === 'qa').length,
+        repair: discussions.filter((d) => d.topic === 'repair').length,
+        improve: discussions.filter((d) => d.topic === 'improve').length,
+        sharing: discussions.filter((d) => d.topic === 'sharing').length,
+        notice: discussions.filter((d) => d.topic === 'notice').length,
+      },
+    };
+  }, [discussions]);
+
+  const filteredDiscussions = useMemo(() => {
+    const combinedQuery = (keyword.trim() || searchQuery.trim()).toLowerCase();
+    const list = discussions.filter((item) => {
+      if (activeTopic !== 'all' && item.topic !== activeTopic) return false;
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      const haystack = `${item.title} ${item.content} ${item.topicText} ${item.author.name} ${item.author.role}`.toLowerCase();
+      if (deviceModel !== 'Tất cả' && !haystack.includes(deviceModel.toLowerCase())) return false;
+      if (vendor !== 'Tất cả' && !haystack.includes(vendor.toLowerCase())) return false;
+      if (combinedQuery && !haystack.includes(combinedQuery)) return false;
+      return true;
+    });
+
+    if (activeSort === 'popular') {
+      return [...list].sort((a, b) => b.views - a.views);
+    }
+    if (activeSort === 'active') {
+      return [...list].sort((a, b) => b.repliesCount + b.likes - (a.repliesCount + a.likes));
+    }
+    if (activeSort === 'solved') {
+      return [...list].sort((a, b) => Number(b.status === 'solved') - Number(a.status === 'solved'));
+    }
+    return list;
+  }, [discussions, activeTopic, statusFilter, deviceModel, vendor, keyword, searchQuery, activeSort]);
+
+  const handleReset = () => {
+    setActiveTopic('all');
+    setActiveSort('latest');
+    setKeyword('');
+    setDeviceModel('Tất cả');
+    setVendor('Tất cả');
+    setStatusFilter('all');
+  };
 
   return (
     <div className="space-y-3.5 select-none">
-      {/* 1. Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2c75] via-[#0f3d9c] to-[#1249be] text-white shadow-md border border-[#1e4ea8]/50">
-        <div className="relative z-10 px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* 1. Header Banner (Light Editorial) */}
+      <div className="rounded-2xl bg-[#eff4ff] border border-[#dce9ff] p-5 text-[#0b1c30]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="max-w-[460px]">
-            <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">
               Cộng đồng kỹ thuật
             </h1>
-            <p className="text-[#bfd6ff] text-xs font-normal mt-1.5 leading-relaxed">
+            <p className="text-[#565e74] text-xs font-normal mt-1.5 leading-relaxed">
               Hỏi đáp • Thảo luận • Chia sẻ kinh nghiệm • Giải quyết vấn đề cùng chuyên gia
             </p>
           </div>
@@ -55,54 +109,54 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 min-w-[420px]">
             {/* Stat 1 */}
-            <div className="bg-[#123e93]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#2368ee] text-white flex items-center justify-center mb-1">
-                <MessageSquare className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <MessageSquare className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                2,846
+              <div className="text-lg font-bold font-mono tabular-nums text-[#0b1c30] tracking-tight leading-none mt-0.5">
+                {stats.total}
               </div>
-              <div className="text-[11px] text-[#a9c7ff] font-medium mt-1">
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
                 Bài thảo luận
               </div>
             </div>
 
             {/* Stat 2 */}
-            <div className="bg-[#094c45]/85 border border-emerald-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#10b981] text-white flex items-center justify-center mb-1">
-                <Users className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                5,320
+              <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 tracking-tight leading-none mt-0.5">
+                {stats.solved}
               </div>
-              <div className="text-[11px] text-[#a7f3d0] font-medium mt-1">
-                Thành viên
-              </div>
-            </div>
-
-            {/* Stat 3 */}
-            <div className="bg-[#19326e]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#3b82f6] text-white flex items-center justify-center mb-1">
-                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
-              </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                1,982
-              </div>
-              <div className="text-[11px] text-[#bfdbfe] font-medium mt-1">
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
                 Đã giải quyết
               </div>
             </div>
 
+            {/* Stat 3 */}
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-1">
+                <Users className="w-3.5 h-3.5 stroke-[2.2]" />
+              </div>
+              <div className="text-lg font-bold font-mono tabular-nums text-amber-700 tracking-tight leading-none mt-0.5">
+                {stats.discussing}
+              </div>
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Đang thảo luận
+              </div>
+            </div>
+
             {/* Stat 4 */}
-            <div className="bg-[#4d1421]/85 border border-red-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#ef4444] text-white flex items-center justify-center mb-1">
-                <Star className="w-3.5 h-3.5 stroke-[2.4] fill-white" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <Star className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                98%
+              <div className="text-lg font-bold font-mono tabular-nums text-[#004ac6] tracking-tight leading-none mt-0.5">
+                {stats.helpfulRate}%
               </div>
-              <div className="text-[11px] text-[#fecaca] font-medium mt-1">
-                Đánh giá hữu ích
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Tỷ lệ giải đáp
               </div>
             </div>
           </div>
@@ -113,22 +167,22 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 'all', label: 'Tất cả' },
-            { id: 'qa', label: 'Hỏi & Đáp' },
-            { id: 'repair', label: 'Kinh nghiệm sửa chữa' },
-            { id: 'improve', label: 'Cải tiến & tối ưu' },
-            { id: 'sharing', label: 'Chia sẻ kỹ thuật' },
-            { id: 'notice', label: 'Thông báo' },
+            { id: 'all', label: `Tất cả (${stats.total})` },
+            { id: 'qa', label: `Hỏi & Đáp (${stats.byTopic.qa})` },
+            { id: 'repair', label: `Kinh nghiệm sửa chữa (${stats.byTopic.repair})` },
+            { id: 'improve', label: `Cải tiến & tối ưu (${stats.byTopic.improve})` },
+            { id: 'sharing', label: `Chia sẻ kỹ thuật (${stats.byTopic.sharing})` },
+            { id: 'notice', label: `Thông báo (${stats.byTopic.notice})` },
           ].map((cat) => {
             const isActive = activeTopic === cat.id;
             return (
               <button
                 key={cat.id}
                 onClick={() => setActiveTopic(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-[#1864f3] text-white shadow-sm shadow-blue-500/20'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50'
+                    ? 'bg-[#004ac6] text-white shadow-sm'
+                    : 'bg-white text-[#565e74] border border-[#dce9ff] hover:bg-[#eff4ff] hover:text-[#0b1c30]'
                 }`}
               >
                 {cat.label}
@@ -139,7 +193,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
 
         <button
           onClick={onOpenNewModal}
-          className="px-4 py-2 bg-[#1864f3] hover:bg-[#1456d8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm shadow-blue-500/25 cursor-pointer"
+          className="px-4 py-2 bg-[#004ac6] hover:bg-[#003ea8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Đăng thảo luận</span>
@@ -176,27 +230,38 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
             {/* Chủ đề */}
             <div className="space-y-1.5 text-xs">
               <label className="text-[11px] font-semibold text-slate-700 block">Chủ đề</label>
-              <div className="space-y-1 text-slate-600">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Hỏi & Đáp (892)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Kinh nghiệm sửa chữa (746)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Cải tiến & tối ưu (328)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Chia sẻ kỹ thuật (412)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Thông báo (68)</span>
-                </label>
+              <div className="space-y-1.5 text-slate-600">
+                {[
+                  { id: 'all', label: `Tất cả chủ đề (${stats.total})` },
+                  { id: 'qa', label: `Hỏi & Đáp (${stats.byTopic.qa})` },
+                  { id: 'repair', label: `Kinh nghiệm sửa chữa (${stats.byTopic.repair})` },
+                  { id: 'improve', label: `Cải tiến & tối ưu (${stats.byTopic.improve})` },
+                  { id: 'sharing', label: `Chia sẻ kỹ thuật (${stats.byTopic.sharing})` },
+                  { id: 'notice', label: `Thông báo (${stats.byTopic.notice})` },
+                ].map((t) => {
+                  const active = activeTopic === t.id;
+                  return (
+                    <button
+                      type="button"
+                      key={t.id}
+                      onClick={() => setActiveTopic(t.id)}
+                      className="w-full flex items-center gap-2 cursor-pointer text-left"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center border ${
+                          active
+                            ? 'bg-[#004ac6] border-[#004ac6] text-white'
+                            : 'bg-white border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="w-3 h-3 stroke-[3]" />}
+                      </span>
+                      <span className={active ? 'font-medium text-slate-900' : 'text-slate-600'}>
+                        {t.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -243,33 +308,48 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
             {/* Trạng thái */}
             <div className="space-y-1.5 text-xs">
               <label className="text-[11px] font-semibold text-slate-700 block">Trạng thái</label>
-              <div className="space-y-1 text-slate-600">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Đang thảo luận (486)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
-                  <span className="w-4 h-4 rounded bg-[#10b981] text-white flex items-center justify-center text-[10px]">
-                    <Check className="w-3 h-3 stroke-[3]" />
-                  </span>
-                  <span>Đã có giải pháp (1,982)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="rounded text-blue-600" />
-                  <span>Chờ xác nhận (228)</span>
-                </label>
+              <div className="space-y-1.5 text-slate-600">
+                {[
+                  { id: 'all', label: `Tất cả (${stats.total})` },
+                  { id: 'discussing', label: `Đang thảo luận (${stats.discussing})` },
+                  { id: 'solved', label: `Đã có giải pháp (${stats.solved})` },
+                  { id: 'pending_confirm', label: `Chờ xác nhận (${stats.pendingConfirm})` },
+                ].map((st) => {
+                  const active = statusFilter === st.id;
+                  return (
+                    <button
+                      type="button"
+                      key={st.id}
+                      onClick={() => setStatusFilter(st.id as 'all' | 'discussing' | 'solved' | 'pending_confirm')}
+                      className="w-full flex items-center gap-2 cursor-pointer text-left"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center border ${
+                          active
+                            ? 'bg-[#10b981] border-[#10b981] text-white'
+                            : 'bg-white border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="w-3 h-3 stroke-[3]" />}
+                      </span>
+                      <span className={active ? 'font-medium text-slate-900' : 'text-slate-600'}>
+                        {st.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Buttons */}
-            <div className="pt-2 space-y-2">
-              <button className="w-full h-8 bg-[#1864f3] text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm cursor-pointer">
-                <Search className="w-3.5 h-3.5" />
-                <span>Tìm kiếm</span>
-              </button>
-              <button className="w-full h-8 bg-white text-slate-700 font-medium text-xs rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 cursor-pointer">
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                <span>Đặt lại</span>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="w-full h-8 bg-white hover:bg-[#eff4ff] text-[#004ac6] font-semibold text-xs rounded-xl border border-[#dce9ff] flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Đặt lại bộ lọc</span>
               </button>
             </div>
           </div>
@@ -278,35 +358,45 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
         {/* Center: Discussions Feed */}
         <div className="xl:col-span-6 space-y-3">
           {/* Sorting Tabs */}
-          <div className="flex items-center gap-2 bg-white rounded-xl p-1.5 border border-slate-200/80 shadow-2xs">
-            {[
-              { id: 'latest', label: 'Mới nhất' },
-              { id: 'popular', label: 'Được quan tâm' },
-              { id: 'active', label: 'Nhiều tương tác' },
-              { id: 'solved', label: 'Đã giải quyết' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveSort(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeSort === tab.id
-                    ? 'bg-[#1864f3] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-2 bg-white rounded-xl p-1.5 border border-[#dce9ff] shadow-2xs flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[
+                { id: 'latest', label: 'Mới nhất' },
+                { id: 'popular', label: 'Được quan tâm' },
+                { id: 'active', label: 'Nhiều tương tác' },
+                { id: 'solved', label: 'Đã giải quyết' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveSort(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    activeSort === tab.id
+                      ? 'bg-[#004ac6] text-white shadow-xs'
+                      : 'text-[#565e74] hover:bg-[#eff4ff]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] font-semibold text-[#565e74] px-2 tabular-nums">
+              {filteredDiscussions.length} bài viết
+            </span>
           </div>
 
           {/* Discussion Cards */}
           <div className="space-y-3">
-            {discussions.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => onSelectDiscussion && onSelectDiscussion(item)}
-                className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-blue-300 transition-all cursor-pointer flex gap-3.5"
-              >
+            {filteredDiscussions.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 border border-[#dce9ff] text-center text-xs text-[#565e74]">
+                Không có bài thảo luận phù hợp với bộ lọc hoặc từ khóa tìm kiếm.
+              </div>
+            ) : (
+              filteredDiscussions.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => onSelectDiscussion && onSelectDiscussion(item)}
+                  className="bg-white rounded-2xl p-4 border border-[#dce9ff] shadow-sm hover:border-[#004ac6]/60 transition-all cursor-pointer flex gap-3.5"
+                >
                 {/* Thumbnail */}
                 <div className="w-[84px] h-[72px] rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
                   <img
@@ -372,7 +462,8 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({
                   </div>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Sparkles,
   BookOpen,
@@ -16,22 +16,33 @@ import {
   Bookmark,
   ChevronDown,
   Eye,
-  FileText,
-  AlertCircle,
   Filter,
 } from 'lucide-react';
 
 interface AISearchModuleProps {
   onNavigateTab: (tabId: string) => void;
+  globalSearchQuery?: string;
 }
 
-export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab }) => {
+export const AISearchModule: React.FC<AISearchModuleProps> = ({
+  onNavigateTab,
+  globalSearchQuery = '',
+}) => {
   const [query, setQuery] = useState(
-    'Máy EDM-04 báo lỗi E210 Spindle quá nhiệt, nguyên nhân và cách xử lý?'
+    globalSearchQuery.trim() ||
+      'Máy EDM-04 báo lỗi E210 Spindle quá nhiệt, nguyên nhân và cách xử lý?'
   );
   const [activeTab, setActiveTab] = useState('procedure');
   const [feedback, setFeedback] = useState<'useful' | 'incomplete' | null>('useful');
   const [isSaved, setIsSaved] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('Tất cả');
+  const [deviceFilter, setDeviceFilter] = useState('Tất cả');
+
+  useEffect(() => {
+    if (globalSearchQuery.trim()) {
+      setQuery(globalSearchQuery);
+    }
+  }, [globalSearchQuery]);
 
   const promptSuggestions = [
     'E210 spindle quá nhiệt',
@@ -46,6 +57,8 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
       id: 1,
       title: 'Xử lý lỗi E210 – Spindle quá nhiệt trên máy EDM-04',
       type: 'Xử lý sự cố',
+      targetTab: 'incidents',
+      device: 'EDM-04',
       status: 'Đã duyệt',
       views: 2654,
       likes: 328,
@@ -55,7 +68,9 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
     {
       id: 2,
       title: 'Quy trình kiểm tra hệ thống làm mát spindle',
-      type: 'Bảo trì',
+      type: 'Tài liệu SOP',
+      targetTab: 'home',
+      device: 'EDM-04',
       status: 'Đã duyệt',
       views: 1892,
       likes: 275,
@@ -65,7 +80,9 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
     {
       id: 3,
       title: 'SOP: Vệ sinh và bảo trì hệ thống làm mát EDM',
-      type: 'SOP',
+      type: 'Tài liệu SOP',
+      targetTab: 'home',
+      device: 'EDM-04',
       status: 'Đã duyệt',
       views: 1210,
       likes: 186,
@@ -75,7 +92,9 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
     {
       id: 4,
       title: 'Cải tiến lưu lượng làm mát, giảm 30% lỗi E210',
-      type: 'Cải tiến',
+      type: 'Cải tiến kỹ thuật',
+      targetTab: 'improvement',
+      device: 'EDM-04',
       status: 'Đã duyệt',
       views: 1763,
       likes: 201,
@@ -84,8 +103,10 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
     },
     {
       id: 5,
-      title: 'Manual EDM-04 – Mã lỗi E210 và hướng dẫn kỹ thuật',
-      type: 'Manual',
+      title: 'Manual CNC-02 & M-V800 – Kiểm tra trục chính & servo',
+      type: 'Tài liệu SOP',
+      targetTab: 'home',
+      device: 'CNC-02',
       status: 'Đã duyệt',
       views: 3420,
       likes: 522,
@@ -94,66 +115,82 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
     },
   ];
 
+  const filteredResults = useMemo(() => {
+    const tokens = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 2);
+    return searchResults.filter((item) => {
+      if (typeFilter !== 'Tất cả' && item.type !== typeFilter) return false;
+      if (deviceFilter !== 'Tất cả' && item.device !== deviceFilter) return false;
+      if (tokens.length > 0 && globalSearchQuery.trim()) {
+        const hay = `${item.title} ${item.type} ${item.device}`.toLowerCase();
+        return tokens.some((t) => hay.includes(t));
+      }
+      return true;
+    });
+  }, [typeFilter, deviceFilter, query, globalSearchQuery]);
+
   return (
     <div className="space-y-3.5 select-none">
-      {/* 1. Top Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2c75] via-[#0f3d9c] to-[#1249be] text-white shadow-md border border-[#1e4ea8]/50">
-        <div className="relative z-10 px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* 1. Top Banner (Light Editorial) */}
+      <div className="rounded-2xl bg-[#eff4ff] border border-[#dce9ff] p-5 text-[#0b1c30]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="max-w-[460px]">
-            <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">
               Tìm kiếm tri thức với AI
             </h1>
-            <p className="text-[#bfd6ff] text-xs font-normal mt-1.5 leading-relaxed">
-              Hỏi bằng ngôn ngữ tự nhiên • Tìm giải pháp nhanh • Dựa trên tri thức đã được xác minh
+            <p className="text-[#565e74] text-xs font-normal mt-1.5 leading-relaxed">
+              Hỏi bằng ngôn ngữ tự nhiên • Tìm giải pháp nhanh • Trích xuất từ tri thức đã được xác minh
             </p>
           </div>
 
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 min-w-[420px]">
-            <div className="bg-[#123e93]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#2368ee] text-white flex items-center justify-center mb-1">
-                <BookOpen className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <BookOpen className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                12,486
+              <div className="text-lg font-bold font-mono tabular-nums text-[#0b1c30] tracking-tight leading-none mt-0.5">
+                {searchResults.length}
               </div>
-              <div className="text-[11px] text-[#a9c7ff] font-medium mt-1">
-                Tài liệu
-              </div>
-            </div>
-
-            <div className="bg-[#19326e]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#3b82f6] text-white flex items-center justify-center mb-1">
-                <Wrench className="w-3.5 h-3.5 stroke-[2.4]" />
-              </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                3,820
-              </div>
-              <div className="text-[11px] text-[#bfdbfe] font-medium mt-1">
-                Ca sự cố
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Nguồn trích dẫn
               </div>
             </div>
 
-            <div className="bg-[#123e93]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#6366f1] text-white flex items-center justify-center mb-1">
-                <TrendingUp className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <Wrench className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                928
+              <div className="text-lg font-bold font-mono tabular-nums text-[#004ac6] tracking-tight leading-none mt-0.5">
+                {filteredResults.length}
               </div>
-              <div className="text-[11px] text-[#c7d2fe] font-medium mt-1">
-                Cải tiến
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Kết quả khớp
               </div>
             </div>
 
-            <div className="bg-[#09462f]/85 border border-emerald-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#059669] text-white flex items-center justify-center mb-1">
-                <ShieldCheck className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-1">
+                <TrendingUp className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                98%
+              <div className="text-lg font-bold font-mono tabular-nums text-amber-700 tracking-tight leading-none mt-0.5">
+                5 bước
               </div>
-              <div className="text-[11px] text-[#a7f3d0] font-medium mt-1">
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Quy trình chuẩn
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1">
+                <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2]" />
+              </div>
+              <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 tracking-tight leading-none mt-0.5">
+                100%
+              </div>
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
                 Nguồn đã duyệt
               </div>
             </div>
@@ -201,49 +238,56 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
 
       {/* 3. 3-Column Content Layout: Left Results, Center AI Answer, Right Filters & Sources */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
-        {/* Left Column: Kết quả tìm thấy (24) */}
+        {/* Left Column: Kết quả tìm thấy */}
         <div className="xl:col-span-3 space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="font-bold text-xs text-slate-800 tracking-tight">
-              Kết quả tìm thấy (24)
+            <span className="font-bold text-xs text-[#0b1c30] tracking-tight tabular-nums">
+              Kết quả tìm thấy ({filteredResults.length})
             </span>
-            <button className="flex items-center gap-1 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <span className="flex items-center gap-1 text-xs font-medium text-[#565e74] bg-white border border-[#dce9ff] rounded-lg px-2 py-1">
               <span>Phù hợp nhất</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
-            </button>
+              <ChevronDown className="w-3 h-3 text-[#565e74]" />
+            </span>
           </div>
 
           <div className="space-y-2">
-            {searchResults.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-xl p-2.5 border border-slate-200/80 hover:border-blue-300 transition-all cursor-pointer flex gap-2.5"
-              >
-                <div className="w-[62px] h-[52px] rounded-lg overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
-                  <img src={item.img} alt="" className="w-full h-full object-cover" />
-                </div>
-                <div className="min-w-0 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className="bg-purple-100 text-purple-700 text-[9px] font-bold px-1.5 py-0.2 rounded">
-                        {item.type}
-                      </span>
-                      <span className="bg-emerald-50 text-emerald-600 text-[9px] font-semibold px-1.5 py-0.2 rounded ml-auto">
-                        ✓ {item.status}
-                      </span>
-                    </div>
-                    <h5 className="font-bold text-xs text-slate-900 leading-tight line-clamp-1">
-                      {item.title}
-                    </h5>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium mt-1">
-                    <span className="flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" /> {item.views}</span>
-                    <span className="flex items-center gap-0.5"><ThumbsUp className="w-2.5 h-2.5" /> {item.likes}</span>
-                    <span className="flex items-center gap-0.5"><MessageSquare className="w-2.5 h-2.5" /> {item.comments}</span>
-                  </div>
-                </div>
+            {filteredResults.length === 0 ? (
+              <div className="p-6 bg-white rounded-xl border border-[#dce9ff] text-center text-xs text-[#565e74]">
+                Không tìm thấy tài liệu khớp với bộ lọc hiện tại.
               </div>
-            ))}
+            ) : (
+              filteredResults.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => onNavigateTab(item.targetTab)}
+                  className="bg-white rounded-xl p-2.5 border border-[#dce9ff] hover:border-[#004ac6] transition-all cursor-pointer flex gap-2.5"
+                >
+                  <div className="w-[62px] h-[52px] rounded-lg overflow-hidden bg-slate-100 flex-shrink-0 border border-[#dce9ff]">
+                    <img src={item.img} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="bg-[#eff4ff] text-[#004ac6] text-[9px] font-bold px-1.5 py-0.2 rounded">
+                          {item.type}
+                        </span>
+                        <span className="bg-emerald-50 text-emerald-700 text-[9px] font-semibold px-1.5 py-0.2 rounded ml-auto">
+                          ✓ {item.status}
+                        </span>
+                      </div>
+                      <h5 className="font-bold text-xs text-[#0b1c30] leading-tight line-clamp-1">
+                        {item.title}
+                      </h5>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-[#565e74] font-medium mt-1">
+                      <span className="flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" /> {item.views}</span>
+                      <span className="flex items-center gap-0.5"><ThumbsUp className="w-2.5 h-2.5" /> {item.likes}</span>
+                      <span className="flex items-center gap-0.5"><MessageSquare className="w-2.5 h-2.5" /> {item.comments}</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -420,20 +464,28 @@ export const AISearchModule: React.FC<AISearchModuleProps> = ({ onNavigateTab })
 
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-slate-700">Loại tri thức</label>
-              <select className="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs">
-                <option>Tất cả</option>
-                <option>Xử lý sự cố</option>
-                <option>Cải tiến kỹ thuật</option>
-                <option>Tài liệu SOP</option>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs"
+              >
+                <option value="Tất cả">Tất cả</option>
+                <option value="Xử lý sự cố">Xử lý sự cố</option>
+                <option value="Cải tiến kỹ thuật">Cải tiến kỹ thuật</option>
+                <option value="Tài liệu SOP">Tài liệu SOP</option>
               </select>
             </div>
 
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-slate-700">Thiết bị / Model</label>
-              <select className="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs">
-                <option>EDM-04</option>
-                <option>CNC-02</option>
-                <option>M-V800</option>
+              <select
+                value={deviceFilter}
+                onChange={(e) => setDeviceFilter(e.target.value)}
+                className="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs"
+              >
+                <option value="Tất cả">Tất cả</option>
+                <option value="EDM-04">EDM-04</option>
+                <option value="CNC-02">CNC-02</option>
               </select>
             </div>
 

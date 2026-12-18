@@ -21,27 +21,50 @@ import { D3TrendChart } from './analytics/D3TrendChart';
 import { D3KnowledgeNetwork } from './analytics/D3KnowledgeNetwork';
 import { D3Gauges } from './analytics/D3Gauges';
 
+interface AnalyticsLiveStats {
+  incidentsCount: number;
+  pendingApprovalCount: number;
+  improvementsCount: number;
+  discussionsCount: number;
+  documentsCount: number;
+  lifecycleCasesCount: number;
+}
+
 interface AnalyticsModuleProps {
   onNavigateTab: (tabId: string) => void;
   onOpenNewModal: () => void;
+  liveStats?: AnalyticsLiveStats;
 }
 
 export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
   onNavigateTab,
   onOpenNewModal,
+  liveStats = {
+    incidentsCount: 8,
+    pendingApprovalCount: 4,
+    improvementsCount: 6,
+    discussionsCount: 6,
+    documentsCount: 7,
+    lifecycleCasesCount: 6,
+  },
 }) => {
   const [activeSubnav, setActiveSubnav] = useState('overview');
+  const totalLiveItems =
+    liveStats.documentsCount +
+    liveStats.incidentsCount +
+    liveStats.improvementsCount +
+    liveStats.discussionsCount;
 
   return (
     <div className="space-y-3.5 select-none">
-      {/* 1. Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2c75] via-[#0f3d9c] to-[#1249be] text-white shadow-md border border-[#1e4ea8]/50">
-        <div className="relative z-10 px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* 1. Header Banner (Light Editorial) */}
+      <div className="rounded-2xl bg-[#eff4ff] border border-[#dce9ff] p-5 text-[#0b1c30]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="max-w-[460px]">
-            <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">
               Tổng hợp tri thức
             </h1>
-            <p className="text-[#bfd6ff] text-xs font-normal mt-1.5 leading-relaxed">
+            <p className="text-[#565e74] text-xs font-normal mt-1.5 leading-relaxed">
               Bức tranh toàn diện về tri thức kỹ thuật, sự cố, cải tiến và kinh nghiệm vận hành
             </p>
           </div>
@@ -49,15 +72,15 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
           {/* 5 Stat KPI Cards with Custom D3 Interactive Tooltips */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 min-w-[500px]">
             {/* Stat 1: Tổng tri thức */}
-            <div className="relative group/kpi cursor-pointer bg-[#123e93]/85 hover:bg-[#164bb3] transition-all duration-200 border border-blue-400/35 hover:border-blue-300 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#2368ee] text-white flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
-                <BookOpen className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="relative group/kpi cursor-pointer bg-white hover:bg-[#e5eeff]/60 transition-all duration-200 border border-[#dce9ff] hover:border-[#004ac6]/50 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-5 h-5 rounded-md bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
+                <BookOpen className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
-                12,486
+              <div className="text-base font-bold font-mono tabular-nums text-[#0b1c30] tracking-tight leading-none mt-0.5">
+                {totalLiveItems}
               </div>
-              <div className="text-[10px] text-[#a9c7ff] font-medium mt-1">
-                Tổng tri thức
+              <div className="text-[10px] text-[#565e74] font-medium mt-1">
+                Hồ sơ đang quản lý
               </div>
 
               {/* D3-Powered Tooltip Popup */}
@@ -104,16 +127,16 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               </div>
             </div>
 
-            {/* Stat 2: Đã phê duyệt */}
-            <div className="relative group/kpi cursor-pointer bg-[#094c45]/85 hover:bg-[#0c5e55] transition-all duration-200 border border-emerald-400/35 hover:border-emerald-300 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#10b981] text-white flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
-                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
+            {/* Stat 2: Chờ phê duyệt */}
+            <div className="relative group/kpi cursor-pointer bg-white hover:bg-[#e5eeff]/60 transition-all duration-200 border border-[#dce9ff] hover:border-emerald-400 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-5 h-5 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
-                10,238
+              <div className="text-base font-bold font-mono tabular-nums text-emerald-700 tracking-tight leading-none mt-0.5">
+                {liveStats.pendingApprovalCount}
               </div>
-              <div className="text-[10px] text-[#a7f3d0] font-medium mt-1">
-                Đã phê duyệt
+              <div className="text-[10px] text-[#565e74] font-medium mt-1">
+                Chờ phê duyệt
               </div>
 
               {/* D3-Powered Tooltip Popup */}
@@ -156,16 +179,16 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               </div>
             </div>
 
-            {/* Stat 3: Thành viên */}
-            <div className="relative group/kpi cursor-pointer bg-[#19326e]/85 hover:bg-[#20408d] transition-all duration-200 border border-blue-400/35 hover:border-blue-300 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#3b82f6] text-white flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
-                <Users className="w-3.5 h-3.5 stroke-[2.4]" />
+            {/* Stat 3: Hồ sơ vòng đời */}
+            <div className="relative group/kpi cursor-pointer bg-white hover:bg-[#e5eeff]/60 transition-all duration-200 border border-[#dce9ff] hover:border-[#004ac6]/50 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-5 h-5 rounded-md bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
+                <Users className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
-                5,320
+              <div className="text-base font-bold font-mono tabular-nums text-[#004ac6] tracking-tight leading-none mt-0.5">
+                {liveStats.lifecycleCasesCount}
               </div>
-              <div className="text-[10px] text-[#bfdbfe] font-medium mt-1">
-                Thành viên
+              <div className="text-[10px] text-[#565e74] font-medium mt-1">
+                Ca vòng đời (LC)
               </div>
 
               {/* D3-Powered Tooltip Popup */}
@@ -209,14 +232,14 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
             </div>
 
             {/* Stat 4: Tăng trưởng */}
-            <div className="relative group/kpi cursor-pointer bg-[#163a82]/85 hover:bg-[#1d4aa6] transition-all duration-200 border border-indigo-400/35 hover:border-indigo-300 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#6366f1] text-white flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
-                <TrendingUp className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="relative group/kpi cursor-pointer bg-white hover:bg-[#e5eeff]/60 transition-all duration-200 border border-[#dce9ff] hover:border-[#004ac6]/50 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-5 h-5 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
+                <TrendingUp className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
+              <div className="text-base font-bold font-mono tabular-nums text-amber-700 tracking-tight leading-none mt-0.5">
                 +32%
               </div>
-              <div className="text-[10px] text-[#c7d2fe] font-medium mt-1">
+              <div className="text-[10px] text-[#565e74] font-medium mt-1">
                 Tăng trưởng
               </div>
 
@@ -261,14 +284,14 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
             </div>
 
             {/* Stat 5: Tỷ lệ hữu ích */}
-            <div className="relative group/kpi cursor-pointer bg-[#09462f]/85 hover:bg-[#0c593c] transition-all duration-200 border border-emerald-400/35 hover:border-emerald-300 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#059669] text-white flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
-                <ShieldCheck className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="relative group/kpi cursor-pointer bg-white hover:bg-[#e5eeff]/60 transition-all duration-200 border border-[#dce9ff] hover:border-emerald-400 rounded-xl px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-5 h-5 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1 group-hover/kpi:scale-110 transition-transform">
+                <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
+              <div className="text-base font-bold font-mono tabular-nums text-emerald-700 tracking-tight leading-none mt-0.5">
                 98%
               </div>
-              <div className="text-[10px] text-[#a7f3d0] font-medium mt-1">
+              <div className="text-[10px] text-[#565e74] font-medium mt-1">
                 Tỷ lệ hữu ích
               </div>
 
@@ -331,10 +354,10 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveSubnav(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-[#1864f3] text-white shadow-sm shadow-blue-500/20'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50'
+                    ? 'bg-[#004ac6] text-white shadow-sm'
+                    : 'bg-white text-[#565e74] border border-[#dce9ff] hover:bg-[#eff4ff] hover:text-[#0b1c30]'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -345,7 +368,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
 
         <button
           onClick={onOpenNewModal}
-          className="px-4 py-2 bg-[#1864f3] hover:bg-[#1456d8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm shadow-blue-500/25 cursor-pointer"
+          className="px-4 py-2 bg-[#004ac6] hover:bg-[#003ea8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Đóng góp tri thức</span>
@@ -353,17 +376,16 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
       </div>
 
       {/* 3. ROW 1: 3 D3-POWERED ANALYTIC CHARTS */}
+      {(activeSubnav === 'overview' || activeSubnav === 'topics' || activeSubnav === 'trends') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Box 1: Cơ cấu tri thức theo loại (D3 Donut Chart) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'topics') && (
+        <div className={`${activeSubnav === 'topics' ? 'lg:col-span-6' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
-              <h3 className="font-bold text-xs text-slate-900 tracking-tight">
-                Cơ cấu tri thức theo loại
-              </h3>
-            </div>
-            <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-md">
+            <h3 className="font-bold text-xs text-slate-900 tracking-tight">
+              Cơ cấu tri thức theo loại
+            </h3>
+            <span className="text-[10px] text-[#004ac6] font-semibold">
               D3 Interactive
             </span>
           </div>
@@ -371,32 +393,30 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
           {/* D3 Donut Chart with Hover Arc Expansion & Tooltip */}
           <D3DonutChart />
         </div>
+        )}
 
         {/* Box 2: Tri thức theo thiết bị / dòng máy (D3 Machine Bars) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'topics') && (
+        <div className={`${activeSubnav === 'topics' ? 'lg:col-span-6' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
-              <h3 className="font-bold text-xs text-slate-900 tracking-tight">
-                Tri thức theo thiết bị / dòng máy
-              </h3>
-            </div>
+            <h3 className="font-bold text-xs text-slate-900 tracking-tight">
+              Tri thức theo thiết bị / dòng máy
+            </h3>
             <span className="text-[10px] text-slate-400 font-medium">Chi tiết theo Model</span>
           </div>
 
           {/* D3-Scaled Machine Distribution Bars with Tooltips */}
           <D3MachineBars />
         </div>
+        )}
 
         {/* Box 3: Xu hướng tri thức 6 tháng gần nhất (D3 Dual-Axis Chart) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'trends') && (
+        <div className={`${activeSubnav === 'trends' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
-              <h3 className="font-bold text-xs text-slate-900 tracking-tight">
-                Xu hướng tri thức (6 tháng gần nhất)
-              </h3>
-            </div>
+            <h3 className="font-bold text-xs text-slate-900 tracking-tight">
+              Xu hướng tri thức (6 tháng gần nhất)
+            </h3>
             <div className="flex items-center gap-3 text-[10px]">
               <span className="flex items-center gap-1 text-slate-600">
                 <span className="w-2 h-2 rounded-sm bg-blue-600" />
@@ -412,14 +432,17 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
           {/* D3 Dual-Axis Spline + Bar Chart with Interactive Tooltip */}
           <D3TrendChart />
         </div>
+        )}
       </div>
+      )}
 
       {/* 4. ROW 2: Quick Topic Discovery, Featured Knowledge, AI Insights */}
+      {(activeSubnav === 'overview' || activeSubnav === 'topics' || activeSubnav === 'standard' || activeSubnav === 'map') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Left: Khám phá nhanh theo chủ đề */}
-        <div className="lg:col-span-3 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'topics') && (
+        <div className={`${activeSubnav === 'topics' ? 'lg:col-span-12' : 'lg:col-span-3'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
             <h3 className="font-bold text-xs text-slate-900 tracking-tight">
               Khám phá nhanh theo chủ đề
             </h3>
@@ -428,13 +451,13 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
           <div className="grid grid-cols-2 gap-2.5 my-2">
             {/* Card 1: Tài liệu */}
             <div
-              onClick={() => onNavigateTab('docs')}
+              onClick={() => onNavigateTab('home')}
               className="relative group/topic p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 hover:bg-blue-100/70 transition-all cursor-pointer flex flex-col justify-between"
             >
               <BookOpen className="w-5 h-5 text-blue-600 mb-1" />
               <div>
                 <div className="text-[11px] font-semibold text-slate-700">Tài liệu</div>
-                <div className="text-base font-bold text-blue-700 leading-tight">4,320</div>
+                <div className="text-base font-bold font-mono tabular-nums text-blue-700 leading-tight">{liveStats.documentsCount}</div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-blue-500 mt-1 group-hover/topic:translate-x-1 transition-transform" />
 
@@ -445,8 +468,8 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   <span className="text-emerald-300 text-[8.5px]">+12.4% MoM</span>
                 </div>
                 <div className="text-[9px] text-slate-300">
-                  <div>3,120 SOP/Manual chuẩn hóa</div>
-                  <div>1,200 bản vẽ & sơ đồ điện</div>
+                  <div>{liveStats.documentsCount} đầu sách kỹ thuật chuẩn</div>
+                  <div>Mở trực tiếp từ Trang chủ</div>
                 </div>
                 <div className="absolute top-full left-4 w-0 h-0 border-x-3 border-x-transparent border-t-3 border-t-[#0a1936]/95" />
               </div>
@@ -460,7 +483,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               <Wrench className="w-5 h-5 text-amber-600 mb-1" />
               <div>
                 <div className="text-[11px] font-semibold text-slate-700">Xử lý sự cố</div>
-                <div className="text-base font-bold text-amber-700 leading-tight">2,648</div>
+                <div className="text-base font-bold font-mono tabular-nums text-amber-700 leading-tight">{liveStats.incidentsCount}</div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-amber-500 mt-1 group-hover/topic:translate-x-1 transition-transform" />
 
@@ -471,8 +494,8 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   <span className="text-emerald-300 text-[8.5px]">+15.8% MoM</span>
                 </div>
                 <div className="text-[9px] text-slate-300">
-                  <div>1,142 ca đã duyệt xác nhận</div>
-                  <div>96.0% xử lý dứt điểm</div>
+                  <div>{liveStats.incidentsCount} ca đang lưu trữ</div>
+                  <div>Liên kết đồng bộ Vòng đời</div>
                 </div>
                 <div className="absolute top-full right-4 w-0 h-0 border-x-3 border-x-transparent border-t-3 border-t-[#0a1936]/95" />
               </div>
@@ -486,7 +509,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               <Lightbulb className="w-5 h-5 text-emerald-600 mb-1" />
               <div>
                 <div className="text-[11px] font-semibold text-slate-700">Cải tiến</div>
-                <div className="text-base font-bold text-emerald-700 leading-tight">1,982</div>
+                <div className="text-base font-bold font-mono tabular-nums text-emerald-700 leading-tight">{liveStats.improvementsCount}</div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-emerald-500 mt-1 group-hover/topic:translate-x-1 transition-transform" />
 
@@ -497,8 +520,8 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   <span className="text-emerald-300 text-[8.5px]">+28.4% MoM</span>
                 </div>
                 <div className="text-[9px] text-slate-300">
-                  <div>278 cải tiến đã áp dụng</div>
-                  <div>1.42 tỷ VNĐ giá trị tiết kiệm</div>
+                  <div>{liveStats.improvementsCount} sáng kiến thực tế</div>
+                  <div>Đo lường định lượng trước/sau</div>
                 </div>
                 <div className="absolute top-full left-4 w-0 h-0 border-x-3 border-x-transparent border-t-3 border-t-[#0a1936]/95" />
               </div>
@@ -512,7 +535,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               <Users className="w-5 h-5 text-purple-600 mb-1" />
               <div>
                 <div className="text-[11px] font-semibold text-slate-700">Cộng đồng</div>
-                <div className="text-base font-bold text-purple-700 leading-tight">2,846</div>
+                <div className="text-base font-bold font-mono tabular-nums text-purple-700 leading-tight">{liveStats.discussionsCount}</div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-purple-500 mt-1 group-hover/topic:translate-x-1 transition-transform" />
 
@@ -531,11 +554,12 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         {/* Center: Tri thức nổi bật & được quan tâm */}
-        <div className="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'standard' || activeSubnav === 'map') && (
+        <div className={`${activeSubnav === 'map' || activeSubnav === 'standard' ? 'lg:col-span-7' : 'lg:col-span-5'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
             <h3 className="font-bold text-xs text-slate-900 tracking-tight">
               Tri thức nổi bật & được quan tâm
             </h3>
@@ -594,7 +618,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
 
             {/* Item 3 */}
             <div
-              onClick={() => onNavigateTab('docs')}
+              onClick={() => onNavigateTab('home')}
               className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer border border-slate-100"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -618,11 +642,13 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         {/* Right: AI – Tổng hợp & Gợi ý */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'standard' || activeSubnav === 'map') && (
+        <div className={`${activeSubnav === 'map' || activeSubnav === 'standard' ? 'lg:col-span-5' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <Bot className="w-4 h-4 text-blue-600" />
+            <Bot className="w-4 h-4 text-[#004ac6]" />
             <h3 className="font-bold text-xs text-slate-900 tracking-tight">
               AI – Tổng hợp & Gợi ý
             </h3>
@@ -657,26 +683,27 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
 
           <button
             onClick={() => onNavigateTab('ai-search')}
-            className="w-full py-2 bg-blue-50 hover:bg-blue-100 text-[#1864f3] font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full py-2 bg-[#eff4ff] hover:bg-[#dce9ff] text-[#004ac6] font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Xem chi tiết gợi ý AI</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+        )}
       </div>
+      )}
 
       {/* 5. ROW 3: D3 Knowledge Network, D3 Gauges, Recent Timeline */}
+      {(activeSubnav === 'overview' || activeSubnav === 'map' || activeSubnav === 'trends' || activeSubnav === 'standard') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Left: Bản đồ tri thức (D3 Knowledge Network) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'map') && (
+        <div className={`${activeSubnav === 'map' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
-              <h3 className="font-bold text-xs text-slate-900 tracking-tight">
-                Bản đồ tri thức (Knowledge Map)
-              </h3>
-            </div>
-            <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-md">
+            <h3 className="font-bold text-xs text-slate-900 tracking-tight">
+              Bản đồ tri thức (Knowledge Map)
+            </h3>
+            <span className="text-[10px] text-[#004ac6] font-semibold">
               D3 Network
             </span>
           </div>
@@ -684,27 +711,28 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
           {/* D3 Visual Network Graph */}
           <D3KnowledgeNetwork />
         </div>
+        )}
 
         {/* Center: Hiệu quả áp dụng tri thức (D3 Gauges) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'trends') && (
+        <div className={`${activeSubnav === 'trends' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
-              <h3 className="font-bold text-xs text-slate-900 tracking-tight">
-                Hiệu quả áp dụng tri thức
-              </h3>
-            </div>
+            <h3 className="font-bold text-xs text-slate-900 tracking-tight">
+              Hiệu quả áp dụng tri thức
+            </h3>
             <span className="text-[10px] text-slate-400 font-medium">Đo lường KPI thực tế</span>
           </div>
 
           {/* D3 Circular Arc Gauges with Detailed Tooltips */}
           <D3Gauges />
         </div>
+        )}
 
         {/* Right: Hoạt động gần đây */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'standard') && (
+        <div className={`${activeSubnav === 'standard' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <Clock className="w-4 h-4 text-blue-600" />
+            <Clock className="w-4 h-4 text-[#004ac6]" />
             <h3 className="font-bold text-xs text-slate-900 tracking-tight">
               Hoạt động gần đây
             </h3>
@@ -737,7 +765,9 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
             </div>
           </div>
         </div>
+        )}
       </div>
+      )}
     </div>
   );
 };

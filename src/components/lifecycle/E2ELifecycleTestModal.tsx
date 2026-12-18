@@ -412,7 +412,7 @@ export const E2ELifecycleTestModal: React.FC<E2ELifecycleTestModalProps> = ({
             {overallSuccess && onInjectTestedCase && (
               <button
                 onClick={handleInjectIntoLiveCases}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 animate-pulse"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Nạp hồ sơ mẫu vào Danh sách vận hành</span>

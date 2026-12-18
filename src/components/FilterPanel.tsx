@@ -11,15 +11,25 @@ interface FilterPanelProps {
     statuses: string[];
   }) => void;
   onReset: () => void;
+  statusCounts?: {
+    confirmed: number;
+    pending: number;
+    supplement: number;
+    rejected: number;
+  };
 }
 
-export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) => {
+export const FilterPanel: React.FC<FilterPanelProps> = ({
+  onSearch,
+  onReset,
+  statusCounts = { confirmed: 0, pending: 0, supplement: 0, rejected: 0 },
+}) => {
   const [keyword, setKeyword] = useState('');
   const [vendor, setVendor] = useState('Tất cả');
   const [model, setModel] = useState('Tất cả');
   const [errorCode, setErrorCode] = useState('');
   const [phenomenon, setPhenomenon] = useState('Tất cả');
-  const [statuses, setStatuses] = useState<string[]>(['confirmed']);
+  const [statuses, setStatuses] = useState<string[]>(['confirmed', 'pending', 'supplement']);
 
   const toggleStatus = (id: string) => {
     setStatuses((prev) =>
@@ -33,7 +43,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) =
     setModel('Tất cả');
     setErrorCode('');
     setPhenomenon('Tất cả');
-    setStatuses(['confirmed']);
+    setStatuses(['confirmed', 'pending', 'supplement']);
     onReset();
   };
 
@@ -166,7 +176,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) =
             >
               {statuses.includes('confirmed') && <Check className="w-3 h-3 stroke-[3]" />}
             </button>
-            <span className="font-medium text-slate-800">Đã xác nhận (1,142)</span>
+            <span className="font-medium text-slate-800">Đã xác nhận ({statusCounts.confirmed})</span>
           </label>
 
           {/* Checkbox 2: Chờ duyệt */}
@@ -182,7 +192,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) =
             >
               {statuses.includes('pending') && <Check className="w-3 h-3 stroke-[3]" />}
             </button>
-            <span className="text-slate-600">Chờ duyệt (152)</span>
+            <span className="text-slate-600">Chờ duyệt ({statusCounts.pending})</span>
           </label>
 
           {/* Checkbox 3: Cần bổ sung */}
@@ -198,7 +208,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) =
             >
               {statuses.includes('supplement') && <Check className="w-3 h-3 stroke-[3]" />}
             </button>
-            <span className="text-slate-600">Cần bổ sung (42)</span>
+            <span className="text-slate-600">Cần bổ sung ({statusCounts.supplement})</span>
           </label>
 
           {/* Checkbox 4: Từ chối */}
@@ -214,7 +224,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ onSearch, onReset }) =
             >
               {statuses.includes('rejected') && <Check className="w-3 h-3 stroke-[3]" />}
             </button>
-            <span className="text-slate-600">Từ chối (40)</span>
+            <span className="text-slate-600">Từ chối ({statusCounts.rejected})</span>
           </label>
         </div>
       </div>

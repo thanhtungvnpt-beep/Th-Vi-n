@@ -36,8 +36,33 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
     model: 'Tất cả',
     errorCode: '',
     phenomenon: 'Tất cả',
-    statuses: ['confirmed'],
+    statuses: ['confirmed', 'pending', 'supplement'],
   });
+
+  const stats = useMemo(() => {
+    const totalCount = incidents.length;
+    const confirmedCount = incidents.filter((i) => i.status === 'confirmed').length;
+    const pendingCount = incidents.filter((i) => i.status === 'pending').length;
+    const supplementCount = incidents.filter((i) => i.status === 'supplement').length;
+    const rejectedCount = incidents.filter((i) => i.status === 'rejected').length;
+    const applyRate = totalCount > 0 ? Math.round((confirmedCount / totalCount) * 100) : 0;
+
+    return {
+      totalCount,
+      confirmedCount,
+      pendingCount,
+      supplementCount,
+      rejectedCount,
+      applyRate,
+      categoryCounts: {
+        all: totalCount,
+        edm: incidents.filter((i) => i.category === 'edm').length,
+        cnc: incidents.filter((i) => i.category === 'cnc').length,
+        robot: incidents.filter((i) => i.category === 'robot').length,
+        auxiliary: incidents.filter((i) => i.category === 'auxiliary').length,
+      },
+    };
+  }, [incidents]);
 
   const filteredIncidents = useMemo(() => {
     return incidents.filter((item) => {
@@ -52,8 +77,8 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
         if (!matches) return false;
       }
 
-      if (selectedCategory !== 'all') {
-        if (item.category !== selectedCategory) return false;
+      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
+        return false;
       }
 
       if (filters.keyword.trim()) {
@@ -61,15 +86,28 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
         if (
           !item.title.toLowerCase().includes(k) &&
           !item.code.toLowerCase().includes(k) &&
-          !item.machineId.toLowerCase().includes(k)
-        )
+          !item.machineId.toLowerCase().includes(k) &&
+          !item.phenomenon.some((p) => p.toLowerCase().includes(k))
+        ) {
           return false;
+        }
       }
 
       if (filters.vendor !== 'Tất cả' && item.vendor !== filters.vendor) return false;
       if (filters.model !== 'Tất cả' && item.model !== filters.model) return false;
-      if (filters.errorCode.trim() && !item.code.toLowerCase().includes(filters.errorCode.toLowerCase()))
+      if (filters.errorCode.trim() && !item.code.toLowerCase().includes(filters.errorCode.toLowerCase())) {
         return false;
+      }
+      if (filters.phenomenon !== 'Tất cả') {
+        const phen = filters.phenomenon.toLowerCase();
+        const hasPhen =
+          item.title.toLowerCase().includes(phen) ||
+          item.phenomenon.some((p) => p.toLowerCase().includes(phen));
+        if (!hasPhen) return false;
+      }
+      if (filters.statuses.length > 0 && !filters.statuses.includes(item.status)) {
+        return false;
+      }
 
       return true;
     });
@@ -77,8 +115,9 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
 
   const currentIncident = useMemo(() => {
     return (
-      incidents.find((i) => i.id === selectedId) ||
+      filteredIncidents.find((i) => i.id === selectedId) ||
       filteredIncidents[0] ||
+      incidents.find((i) => i.id === selectedId) ||
       incidents[0]
     );
   }, [incidents, selectedId, filteredIncidents]);
@@ -86,13 +125,19 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
   return (
     <div className="space-y-3.5 select-none">
       {/* Hero Banner */}
-      <HeroBanner />
+      <HeroBanner
+        totalCount={stats.totalCount}
+        confirmedCount={stats.confirmedCount}
+        pendingCount={stats.pendingCount}
+        applyRate={stats.applyRate}
+      />
 
       {/* Category Pills & Post Button */}
       <CategoryBar
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         onOpenNewModal={onOpenNewModal}
+        counts={stats.categoryCounts}
       />
 
       {/* 4-Column Core Grid */}
@@ -100,6 +145,12 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
         {/* Col 1: Bộ lọc tìm kiếm */}
         <div className="xl:col-span-2">
           <FilterPanel
+            statusCounts={{
+              confirmed: stats.confirmedCount,
+              pending: stats.pendingCount,
+              supplement: stats.supplementCount,
+              rejected: stats.rejectedCount,
+            }}
             onSearch={(newFilters) => setFilters(newFilters)}
             onReset={() =>
               setFilters({
@@ -108,7 +159,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
                 model: 'Tất cả',
                 errorCode: '',
                 phenomenon: 'Tất cả',
-                statuses: ['confirmed'],
+                statuses: ['confirmed', 'pending', 'supplement'],
               })
             }
           />
@@ -117,10 +168,10 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({
         {/* Col 2: Danh sách ca sự cố */}
         <div className="xl:col-span-2">
           <IncidentList
-            incidents={filteredIncidents.length > 0 ? filteredIncidents : incidents}
-            selectedId={currentIncident.id}
+            incidents={filteredIncidents}
+            selectedId={currentIncident?.id || ''}
             onSelect={onSelectIncident}
-            totalCount={1376}
+            totalCount={filteredIncidents.length}
           />
         </div>
 

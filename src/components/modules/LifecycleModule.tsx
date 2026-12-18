@@ -67,17 +67,25 @@ import { KnowledgeManagerWorkspace } from '../lifecycle/workspaces/KnowledgeMana
 
 interface LifecycleModuleProps {
   currentRole: UserRole;
+  cases?: LifecycleCase[];
+  onUpdateCases?: React.Dispatch<React.SetStateAction<LifecycleCase[]>>;
+  searchQuery?: string;
   onOpenNewIncidentModal: () => void;
   onNavigateTab: (tab: string) => void;
+  onSopApproved?: (approvedCase: LifecycleCase) => void;
 }
 
 export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
   currentRole,
+  cases: propCases,
+  onUpdateCases,
+  searchQuery: globalSearchQuery = '',
   onOpenNewIncidentModal,
   onNavigateTab,
+  onSopApproved,
 }) => {
-  // Cases State with LocalStorage Persistence
-  const [cases, setCases] = useState<LifecycleCase[]>(() => {
+  // Cases State with LocalStorage Persistence (fallback when uncontrolled)
+  const [internalCases, setInternalCases] = useState<LifecycleCase[]>(() => {
     try {
       const saved = localStorage.getItem('edm_smartguard_lifecycle_cases');
       if (saved) return JSON.parse(saved);
@@ -87,25 +95,32 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
     return LIFECYCLE_CASES_DATA;
   });
 
+  const cases = propCases ?? internalCases;
+  const setCases = onUpdateCases ?? setInternalCases;
+
   useEffect(() => {
+    if (propCases) return;
     try {
-      localStorage.setItem('edm_smartguard_lifecycle_cases', JSON.stringify(cases));
+      localStorage.setItem('edm_smartguard_lifecycle_cases', JSON.stringify(internalCases));
     } catch (e) {
       console.warn('Failed to save cases to localStorage:', e);
     }
-  }, [cases]);
+  }, [internalCases, propCases]);
 
-  const [qualityAlerts, setQualityAlerts] = useState<LifecycleQualityAlert[]>(LIFECYCLE_QUALITY_ALERTS);
+  const [qualityAlerts] = useState<LifecycleQualityAlert[]>(LIFECYCLE_QUALITY_ALERTS);
 
   // Filters State
   const [selectedStageFilter, setSelectedStageFilter] = useState<string>('all');
   const [selectedFactory, setSelectedFactory] = useState<string>('all');
   const [selectedVendor, setSelectedVendor] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [timeRange, setTimeRange] = useState<string>('30days');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(globalSearchQuery);
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [activeWorkspace, setActiveWorkspace] = useState<'overview' | 'km_workspace' | LifecycleStage>('overview');
+
+  useEffect(() => {
+    setSearchQuery(globalSearchQuery);
+  }, [globalSearchQuery]);
 
   // Modals & Drawer State
   const [selectedCaseForDrawer, setSelectedCaseForDrawer] = useState<LifecycleCase | null>(null);
@@ -145,15 +160,34 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
     });
   }, [cases, selectedStageFilter, selectedFactory, selectedVendor, selectedCategory, selectedPriority, searchQuery]);
 
-  // Operational Statistics Calculation
-  const totalIncidents = 42;
+  // Operational Statistics Calculation (Live from Cases)
+  const totalIncidents = cases.length;
   const pendingVerification = cases.filter((c) => c.currentStage === 'technical_verification').length;
+  const highPriorityVerification = cases.filter(
+    (c) => c.currentStage === 'technical_verification' && (c.priority === 'critical' || c.priority === 'high')
+  ).length;
   const pendingApproval = cases.filter((c) => c.currentStage === 'knowledge_approval').length;
-  const verifiedKnowledgeCount = 2846;
-  const aiRecommendedCount = 64;
+  const verifiedKnowledgeCount = cases.filter(
+    (c) =>
+      ['ai_recommendation', 'knowledge_application', 'outcome_validation'].includes(c.currentStage) ||
+      Boolean(c.publishedArticle)
+  ).length;
+  const aiRecommendedCount = cases.filter(
+    (c) =>
+      Boolean(c.aiRecommendation) ||
+      ['ai_recommendation', 'knowledge_application', 'outcome_validation'].includes(c.currentStage)
+  ).length;
   const pendingValidation = cases.filter((c) => c.currentStage === 'outcome_validation').length;
   const overdueCasesCount = cases.filter((c) => c.slaStatus === 'overdue').length;
-  const applicationSuccessRate = 94.2;
+  const validatedCases = cases.filter((c) => Boolean(c.outcomeValidation));
+  const applicationSuccessRate =
+    validatedCases.length > 0
+      ? Math.round(
+          (validatedCases.filter((c) => c.outcomeValidation?.outcome === 'verified_successful').length /
+            validatedCases.length) *
+            1000
+        ) / 10
+      : 94.2;
 
   // Handlers for Lifecycle Actions
   const handleAssignExpert = (caseId: string, expertId: string, slaHours: number, note: string) => {
@@ -268,23 +302,23 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
       )}
 
       {/* 1. TOP OPERATIONAL HEADER & DYNAMIC FILTERS */}
-      <div className="bg-[#0b1b42] border border-[#162c5e] rounded-2xl p-4 text-white shadow-xl space-y-3.5">
+      <div className="bg-[#eff4ff] border border-[#dce9ff] rounded-2xl p-4 sm:p-5 text-[#0b1c30] space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 border border-blue-400/40 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+            <div className="w-11 h-11 rounded-2xl bg-[#004ac6] flex items-center justify-center text-white shadow-sm shrink-0">
               <Workflow className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-lg lg:text-xl font-black tracking-tight text-white flex items-center gap-2">
-                  KNOWLEDGE LIFECYCLE CONTROL CENTER
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-lg lg:text-xl font-bold tracking-tight text-[#0b1c30]">
+                  Trung tâm điều hành vòng đời tri thức
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-blue-500/20 text-cyan-300 border border-cyan-400/30">
-                  Điều hành vòng đời tri thức
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-white text-[#004ac6] border border-[#dce9ff]">
+                  6 giai đoạn khép kín
                 </span>
               </div>
-              <p className="text-xs text-[#9eb6e2]">
-                Quy trình khép kín: Ghi nhận sự cố → Xác minh kỹ thuật → Phê duyệt SOP → Đề xuất AI → Áp dụng sàn máy → Xác thực hiệu quả
+              <p className="text-xs text-[#565e74] mt-0.5">
+                Tiếp nhận sự cố → Xác minh kỹ thuật → Phê duyệt SOP → Đề xuất AI → Áp dụng sàn máy → Xác thực hiệu quả
               </p>
             </div>
           </div>
@@ -293,31 +327,31 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setIsE2ETestModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-600/30 transition flex items-center gap-1.5 animate-pulse"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#e5eeff] text-[#004ac6] border border-[#dce9ff] transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
-              <span>Chạy E2E Test (10 bước)</span>
+              <span>Chạy E2E Test</span>
             </button>
             <button
               onClick={() => setIsKpiModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#122858] hover:bg-[#1a397c] text-cyan-300 border border-cyan-400/30 transition flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#e5eeff] text-[#0b1c30] border border-[#dce9ff] transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Calculator className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Công thức toán học KPI</span>
+              <Calculator className="w-3.5 h-3.5 text-[#004ac6]" />
+              <span>Công thức KPI</span>
             </button>
             <button
               onClick={() => setIsVersionModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#122858] hover:bg-[#1a397c] text-slate-200 border border-[#21438a] transition flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#e5eeff] text-[#0b1c30] border border-[#dce9ff] transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <GitCompare className="w-3.5 h-3.5 text-blue-400" />
-              <span>So sánh SOP (Diff)</span>
+              <GitCompare className="w-3.5 h-3.5 text-[#004ac6]" />
+              <span>So sánh SOP</span>
             </button>
             <button
               onClick={() => showToast('Báo cáo SLA & Chu kỳ tri thức đã được tổng hợp.')}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#122858] hover:bg-[#1a397c] text-slate-200 border border-[#21438a] transition flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#e5eeff] text-[#0b1c30] border border-[#dce9ff] transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-blue-400" />
-              <span>Xuất báo cáo SLA</span>
+              <Download className="w-3.5 h-3.5 text-[#004ac6]" />
+              <span>Xuất SLA</span>
             </button>
             <button
               onClick={() => {
@@ -329,14 +363,14 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
                 }
                 showToast('Dữ liệu vòng đời tri thức đã được khôi phục về mặc định.');
               }}
-              className="p-2 rounded-xl text-xs font-semibold bg-[#122858] hover:bg-[#1a397c] text-slate-200 border border-[#21438a] transition"
+              className="p-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#e5eeff] text-[#565e74] border border-[#dce9ff] transition cursor-pointer shrink-0"
               title="Khôi phục dữ liệu gốc"
             >
-              <RefreshCw className="w-4 h-4 text-slate-300" />
+              <RefreshCw className="w-4 h-4" />
             </button>
             <button
               onClick={onOpenNewIncidentModal}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 shadow-lg shadow-blue-600/30 transition flex items-center gap-2"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#004ac6] hover:bg-[#003ea8] shadow-sm transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Tiếp nhận sự cố mới</span>
@@ -345,30 +379,30 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
         </div>
 
         {/* Dynamic Filter Controls Bar */}
-        <div className="pt-2 border-t border-[#162d64] flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="pt-3 border-t border-[#dce9ff] flex flex-wrap items-center gap-2.5 text-xs">
           {/* Search Box */}
           <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#565e74] absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm mã LC, mã lỗi, model máy..."
-              className="w-full bg-[#081534] border border-[#1b3874] rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
+              className="w-full bg-white border border-[#dce9ff] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#0b1c30] placeholder-[#565e74] focus:outline-none focus:border-[#004ac6]"
             />
           </div>
 
           {/* Factory Filter */}
-          <div className="flex items-center gap-1 bg-[#081534] border border-[#1b3874] rounded-xl p-1 text-[11px]">
-            <span className="text-slate-400 px-1.5 font-medium">Nhà máy:</span>
+          <div className="flex items-center gap-1 bg-white border border-[#dce9ff] rounded-xl p-1 text-[11px]">
+            <span className="text-[#565e74] px-1.5 font-medium">Nhà máy:</span>
             {['all', 'SEV', 'P1', 'P2'].map((f) => (
               <button
                 key={f}
                 onClick={() => setSelectedFactory(f)}
-                className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                   selectedFactory === f
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#004ac6] text-white'
+                    : 'text-[#565e74] hover:text-[#0b1c30] hover:bg-[#eff4ff]'
                 }`}
               >
                 {f === 'all' ? 'Tất cả' : f}
@@ -380,7 +414,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           <select
             value={selectedVendor}
             onChange={(e) => setSelectedVendor(e.target.value)}
-            className="bg-[#081534] border border-[#1b3874] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-400"
+            className="bg-white border border-[#dce9ff] rounded-xl px-2.5 py-1.5 text-xs text-[#0b1c30] focus:outline-none focus:border-[#004ac6]"
           >
             <option value="all">Hãng / Vendor: Tất cả</option>
             <option value="Mitsubishi">Mitsubishi</option>
@@ -394,7 +428,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-[#081534] border border-[#1b3874] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-400"
+            className="bg-white border border-[#dce9ff] rounded-xl px-2.5 py-1.5 text-xs text-[#0b1c30] focus:outline-none focus:border-[#004ac6]"
           >
             <option value="all">Loại thiết bị: Tất cả</option>
             <option value="cnc">Máy Phay CNC</option>
@@ -407,7 +441,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           <select
             value={selectedPriority}
             onChange={(e) => setSelectedPriority(e.target.value)}
-            className="bg-[#081534] border border-[#1b3874] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-400"
+            className="bg-white border border-[#dce9ff] rounded-xl px-2.5 py-1.5 text-xs text-[#0b1c30] focus:outline-none focus:border-[#004ac6]"
           >
             <option value="all">Mức ưu tiên: Tất cả</option>
             <option value="critical">Khẩn cấp (Critical)</option>
@@ -432,7 +466,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
                 setSelectedPriority('all');
                 setSearchQuery('');
               }}
-              className="text-[11px] text-cyan-300 hover:underline px-2 py-1 font-semibold"
+              className="text-[11px] text-[#004ac6] hover:underline px-2 py-1 font-semibold cursor-pointer"
             >
               Đặt lại bộ lọc
             </button>
@@ -440,14 +474,14 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
         </div>
 
         {/* 6-Stage Pipeline Navigation Tabs + KM Workspace Tab */}
-        <div className="pt-2 border-t border-[#162d64] flex items-center justify-between overflow-x-auto gap-2">
+        <div className="pt-3 border-t border-[#dce9ff] flex items-center justify-between overflow-x-auto gap-2">
           <div className="flex items-center gap-1.5 min-w-max">
             <button
               onClick={() => setActiveWorkspace('overview')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeWorkspace === 'overview'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'bg-[#081534] text-slate-300 hover:text-white border border-[#1b3874]'
+                  ? 'bg-[#004ac6] text-white shadow-sm'
+                  : 'bg-white text-[#565e74] hover:text-[#0b1c30] border border-[#dce9ff]'
               }`}
             >
               <Workflow className="w-3.5 h-3.5" />
@@ -468,10 +502,10 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
                 <button
                   key={ws.id}
                   onClick={() => setActiveWorkspace(ws.id as LifecycleStage)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/20'
-                      : 'bg-[#081534] text-slate-400 hover:text-white border border-[#1b3874]'
+                      ? 'bg-[#004ac6] text-white font-bold shadow-sm'
+                      : 'bg-white text-[#565e74] hover:text-[#0b1c30] border border-[#dce9ff]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -483,16 +517,18 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
             {/* Knowledge Manager Dedicated Workspace Tab */}
             <button
               onClick={() => setActiveWorkspace('km_workspace')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeWorkspace === 'km_workspace'
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20 ring-1 ring-purple-300'
-                  : 'bg-[#0f1d46] text-purple-300 hover:text-white border border-purple-500/40 hover:bg-purple-900/40'
+                  ? 'bg-[#004ac6] text-white shadow-sm'
+                  : 'bg-white text-[#004ac6] border border-[#dce9ff] hover:bg-[#e5eeff]'
               }`}
             >
-              <Users className="w-3.5 h-3.5 text-purple-300" />
+              <Users className="w-3.5 h-3.5" />
               <span>Bàn điều hành KM (Chuyên gia & SLA)</span>
               {overdueCasesCount > 0 && (
-                <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-rose-600 text-white">
+                  {overdueCasesCount}
+                </span>
               )}
             </button>
           </div>
@@ -500,7 +536,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           {activeWorkspace !== 'overview' && (
             <button
               onClick={() => setActiveWorkspace('overview')}
-              className="text-xs text-cyan-300 hover:underline font-semibold flex items-center gap-1 min-w-max"
+              className="text-xs text-[#004ac6] hover:underline font-semibold flex items-center gap-1 min-w-max cursor-pointer"
             >
               <span>Về Bàn điều hành</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -549,26 +585,30 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
           onSelectCase={(c) => setSelectedCaseForDrawer(c)}
           onOpenVersionModal={() => setIsVersionModalOpen(true)}
           onApproveSop={(caseId) => {
+            const targetCase = cases.find((c) => c.id === caseId);
+            const updatedCase: LifecycleCase | undefined = targetCase
+              ? {
+                  ...targetCase,
+                  currentStage: 'ai_recommendation',
+                  statusText: 'Đã xuất bản SOP — AI sẵn sàng trích dẫn',
+                  publishedArticle: {
+                    articleId: `SOP-${targetCase.category.toUpperCase()}-${targetCase.errorCode}`,
+                    version: 'v2.1',
+                    publishedDate: 'Hôm nay',
+                    validUntilDate: '12 tháng sau',
+                    reviewScheduledDate: '6 tháng',
+                    scope: 'shared',
+                    approverName: 'Ban Phê duyệt Nội dung',
+                  },
+                }
+              : undefined;
+
             setCases((prev) =>
-              prev.map((c) =>
-                c.id === caseId
-                  ? {
-                      ...c,
-                      currentStage: 'ai_recommendation',
-                      statusText: 'Đã xuất bản SOP — AI sẵn sàng trích dẫn',
-                      publishedArticle: {
-                        articleId: `SOP-${c.category.toUpperCase()}-${c.errorCode}`,
-                        version: 'v2.1',
-                        publishedDate: 'Hôm nay',
-                        validUntilDate: '12 tháng sau',
-                        reviewScheduledDate: '6 tháng',
-                        scope: 'shared',
-                        approverName: 'Ban Phê duyệt Nội dung',
-                      },
-                    }
-                  : c
-              )
+              prev.map((c) => (c.id === caseId && updatedCase ? updatedCase : c))
             );
+            if (updatedCase) {
+              onSopApproved?.(updatedCase);
+            }
             setActiveWorkspace('ai_recommendation');
             showToast('Đã phê duyệt và xuất bản tài liệu SOP chuẩn.');
           }}
@@ -659,134 +699,132 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
         <>
           {/* 2. 8 HIGH-IMPACT KPI METRIC CARDS HEADER */}
           <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                8 Chỉ số hiệu năng cốt lõi (Core Lifecycle KPIs)
-              </span>
-            </div>
+            <span className="text-xs font-bold text-[#0b1c30] uppercase tracking-wider">
+              8 Chỉ số hiệu năng cốt lõi (Core Lifecycle KPIs)
+            </span>
             <button
               onClick={() => setIsKpiModalOpen(true)}
-              className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-semibold flex items-center gap-1.5"
+              className="text-xs text-[#004ac6] hover:underline font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Calculator className="w-3.5 h-3.5" />
-              <span>Xem đặc tả công thức toán học (Tử số, Mẫu số & Chuẩn đo)</span>
+              <span>Xem đặc tả công thức toán học</span>
             </button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5">
         {/* KPI 1 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
-            <span>Tổng sự cố</span>
-            <Activity className="w-3.5 h-3.5 text-blue-500" />
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
+            <span>Tổng hồ sơ</span>
+            <Activity className="w-3.5 h-3.5 text-[#004ac6]" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-slate-800">{totalIncidents}</span>
-            <span className="text-[10px] text-emerald-600 font-bold block mt-0.5">▲ +12% tháng</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-[#0b1c30]">{totalIncidents}</span>
+            <span className="text-[10px] text-emerald-600 font-semibold block mt-0.5">Đang theo dõi</span>
           </div>
         </div>
 
         {/* KPI 2 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
             <span>Chờ xác minh</span>
             <FileCheck2 className="w-3.5 h-3.5 text-amber-500" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-amber-600">{pendingVerification}</span>
-            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">5 ca ưu tiên cao</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-amber-600">{pendingVerification}</span>
+            <span className="text-[10px] text-[#565e74] font-medium block mt-0.5">{highPriorityVerification} ca ưu tiên cao</span>
           </div>
         </div>
 
         {/* KPI 3 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
             <span>Chờ duyệt SOP</span>
-            <FileText className="w-3.5 h-3.5 text-blue-500" />
+            <FileText className="w-3.5 h-3.5 text-[#004ac6]" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-blue-600">{pendingApproval}</span>
-            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">SOP chuẩn hóa</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-[#004ac6]">{pendingApproval}</span>
+            <span className="text-[10px] text-[#565e74] font-medium block mt-0.5">SOP chuẩn hóa</span>
           </div>
         </div>
 
         {/* KPI 4 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
             <span>Tri thức ban hành</span>
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-emerald-600">{verifiedKnowledgeCount}</span>
-            <span className="text-[10px] text-emerald-600 font-bold block mt-0.5">98% hiệu lực</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-emerald-600">{verifiedKnowledgeCount}</span>
+            <span className="text-[10px] text-emerald-600 font-semibold block mt-0.5">SOP đã kích hoạt</span>
           </div>
         </div>
 
         {/* KPI 5 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
             <span>Đề xuất qua AI</span>
             <Sparkles className="w-3.5 h-3.5 text-purple-500" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-purple-600">{aiRecommendedCount}</span>
-            <span className="text-[10px] text-purple-600 font-bold block mt-0.5">94% Matching</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-purple-600">{aiRecommendedCount}</span>
+            <span className="text-[10px] text-purple-600 font-semibold block mt-0.5">Sẵn sàng truy xuất</span>
           </div>
         </div>
 
         {/* KPI 6 */}
-        <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-[11px]">
+        <div className="bg-white rounded-xl p-3 border border-[#dce9ff] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#565e74] text-[11px]">
             <span>Chờ xác thực</span>
             <Clock className="w-3.5 h-3.5 text-indigo-500" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-indigo-600">{pendingValidation}</span>
-            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">Theo dõi 48h</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-indigo-600">{pendingValidation}</span>
+            <span className="text-[10px] text-[#565e74] font-medium block mt-0.5">Theo dõi 48h</span>
           </div>
         </div>
 
         {/* KPI 7 - Overdue SLA (HIGHLIGHTED) */}
-        <div className="bg-rose-50/80 rounded-xl p-3 border border-rose-200 shadow-xs flex flex-col justify-between ring-1 ring-rose-400/20">
-          <div className="flex items-center justify-between text-rose-600 text-[11px] font-bold">
+        <div className="bg-rose-50 rounded-xl p-3 border border-rose-200 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-rose-700 text-[11px] font-bold">
             <span>Quá hạn SLA</span>
-            <AlertOctagon className="w-3.5 h-3.5 text-rose-500 animate-bounce" />
+            <AlertOctagon className="w-3.5 h-3.5 text-rose-600" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-rose-600">{overdueCasesCount} ca</span>
-            <span className="text-[10px] text-rose-700 font-bold block mt-0.5">Cần leo thang ngay!</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-rose-700">{overdueCasesCount} ca</span>
+            <span className="text-[10px] text-rose-700 font-semibold block mt-0.5">
+              {overdueCasesCount > 0 ? 'Cần leo thang ngay' : 'Đang đạt chuẩn SLA'}
+            </span>
           </div>
         </div>
 
         {/* KPI 8 */}
-        <div className="bg-emerald-50/80 rounded-xl p-3 border border-emerald-200 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-emerald-700 text-[11px] font-bold">
+        <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-emerald-800 text-[11px] font-bold">
             <span>Tỷ lệ thành công</span>
             <Award className="w-3.5 h-3.5 text-emerald-600" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-black font-mono text-emerald-700">{applicationSuccessRate}%</span>
-            <span className="text-[10px] text-emerald-800 font-bold block mt-0.5">MTTR giảm 37%</span>
+            <span className="text-xl font-bold font-mono tabular-nums text-emerald-700">{applicationSuccessRate}%</span>
+            <span className="text-[10px] text-emerald-800 font-semibold block mt-0.5">Sau nghiệm thu 48h</span>
           </div>
         </div>
       </div>
 
       {/* 3. CENTRAL 6-STAGE INTERACTIVE PIPELINE */}
-      <div className="bg-[#0b1b42] border border-[#162c5e] rounded-2xl p-4 text-white shadow-xl space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="bg-[#eff4ff] border border-[#dce9ff] rounded-2xl p-4 text-[#0b1c30] space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <h2 className="font-bold text-sm text-white flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              TRỤC ĐIỀU HÀNH 6 CÔNG ĐOẠN VÒNG ĐỜI (LIFECYCLE PIPELINE)
+            <h2 className="font-bold text-sm text-[#0b1c30]">
+              Trục điều hành 6 công đoạn vòng đời (Lifecycle Pipeline)
             </h2>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-[#565e74]">
               (Nhấp vào công đoạn để lọc danh sách tác vụ)
             </span>
           </div>
           {selectedStageFilter !== 'all' && (
             <button
               onClick={() => setSelectedStageFilter('all')}
-              className="text-xs text-cyan-300 hover:underline flex items-center gap-1 font-semibold"
+              className="text-xs text-[#004ac6] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
             >
               <span>Hiển thị tất cả 6 công đoạn</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -799,6 +837,8 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
             const isSelected = selectedStageFilter === stg.stage;
             const stageIcons = [Activity, FileCheck2, FileText, Sparkles, Zap, Award];
             const Icon = stageIcons[idx] || Workflow;
+            const liveStageCount = cases.filter((c) => c.currentStage === stg.stage).length;
+            const liveOverdueCount = cases.filter((c) => c.currentStage === stg.stage && c.slaStatus === 'overdue').length;
 
             return (
               <div
@@ -808,33 +848,41 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
                 }
                 className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between relative overflow-hidden ${
                   isSelected
-                    ? 'bg-blue-600/30 border-blue-400 shadow-md shadow-blue-500/20 ring-2 ring-blue-400'
-                    : 'bg-[#081534] border-[#183166] hover:border-slate-500 hover:bg-[#0c1f4c]'
+                    ? 'bg-white border-[#004ac6] shadow-md ring-2 ring-[#004ac6]/20'
+                    : 'bg-white border-[#dce9ff] hover:border-[#004ac6]/60'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#102450] text-blue-300 border border-blue-400/20">
+                  <span className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                    isSelected
+                      ? 'bg-[#004ac6] text-white border-[#004ac6]'
+                      : 'bg-[#eff4ff] text-[#004ac6] border-[#dce9ff]'
+                  }`}>
                     STAGE 0{idx + 1}
                   </span>
-                  <Icon className={`w-4 h-4 ${isSelected ? 'text-cyan-300' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 ${isSelected ? 'text-[#004ac6]' : 'text-[#565e74]'}`} />
                 </div>
 
                 <div className="mt-2 space-y-1">
-                  <h3 className="font-bold text-xs text-white line-clamp-1">{stg.stageName}</h3>
+                  <h3 className="font-bold text-xs text-[#0b1c30] line-clamp-1">{stg.stageName}</h3>
                   <div className="flex items-baseline justify-between">
-                    <span className="text-lg font-black font-mono text-white">{stg.inProgress}</span>
-                    <span className="text-[10px] text-slate-400">/ {stg.totalCases} ca</span>
+                    <span className="text-lg font-bold font-mono tabular-nums text-[#0b1c30]">{liveStageCount} ca</span>
+                    {liveOverdueCount > 0 ? (
+                      <span className="text-[10px] font-semibold text-rose-600">{liveOverdueCount} quá hạn</span>
+                    ) : (
+                      <span className="text-[10px] text-[#565e74]">TB {stg.avgTurnaroundHours}h</span>
+                    )}
                   </div>
                 </div>
 
-                <div className="mt-2 pt-2 border-t border-[#132752] flex items-center justify-between text-[10px]">
-                  <span className="text-slate-400 truncate max-w-[85px]">{stg.responsibleRole}</span>
+                <div className="mt-2 pt-2 border-t border-[#eff4ff] flex items-center justify-between text-[10px]">
+                  <span className="text-[#565e74] truncate max-w-[85px]">{stg.responsibleRole}</span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setActiveWorkspace(stg.stage);
                     }}
-                    className="text-cyan-400 hover:text-white hover:underline font-bold transition flex items-center gap-0.5"
+                    className="text-[#004ac6] hover:underline font-bold transition flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Vào việc</span>
                     <ArrowRight className="w-2.5 h-2.5" />
@@ -1001,7 +1049,7 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
         {/* The Operational Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#091738] text-slate-300 text-[11px] font-semibold">
+            <thead className="bg-[#eff4ff] text-[#0b1c30] text-[11px] font-bold border-y border-[#dce9ff]">
               <tr>
                 <th className="p-3 pl-4">Mã hồ sơ & Lỗi</th>
                 <th className="p-3">Tiêu đề sự cố</th>
@@ -1077,13 +1125,13 @@ export const LifecycleModule: React.FC<LifecycleModuleProps> = ({
                             </span>
                           )}
                           {item.slaStatus === 'due_soon' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 animate-pulse">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
                               <Clock className="w-3.5 h-3.5 text-amber-500" />
                               Gấp: còn {item.slaRemainingHours}h
                             </span>
                           )}
                           {item.slaStatus === 'overdue' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 animate-pulse">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
                               <AlertOctagon className="w-3.5 h-3.5 text-rose-500" />
                               Quá hạn {Math.abs(item.slaRemainingHours)}h
                             </span>

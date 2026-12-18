@@ -41,55 +41,55 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
 
   return (
     <div className="space-y-3.5 select-none">
-      {/* 1. Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2c75] via-[#0f3d9c] to-[#1249be] text-white shadow-md border border-[#1e4ea8]/50">
-        <div className="relative z-10 px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* 1. Header Banner (Light Editorial) */}
+      <div className="rounded-2xl bg-[#eff4ff] border border-[#dce9ff] p-5 text-[#0b1c30]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="max-w-[460px]">
-            <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">
               Đóng góp & Xếp hạng
             </h1>
-            <p className="text-[#bfd6ff] text-xs font-normal mt-1.5 leading-relaxed">
-              Ghi nhận tri thức • Lan tỏa kinh nghiệm • Tôn vinh đóng góp
+            <p className="text-[#565e74] text-xs font-normal mt-1.5 leading-relaxed">
+              Ghi nhận tri thức • Lan tỏa kinh nghiệm • Tôn vinh đóng góp kỹ thuật
             </p>
           </div>
 
           {/* 3 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 min-w-[360px]">
             {/* Stat 1 */}
-            <div className="bg-[#123e93]/85 border border-blue-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#2368ee] text-white flex items-center justify-center mb-1">
-                <Layers className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <Layers className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                5,320
+              <div className="text-lg font-bold font-mono tabular-nums text-[#0b1c30] tracking-tight leading-none mt-0.5">
+                {vendorRankings.reduce((sum, v) => sum + v.contributionsCount, 0).toLocaleString('en-US')}
               </div>
-              <div className="text-[11px] text-[#a9c7ff] font-medium mt-1">
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
                 Tổng bài đóng góp
               </div>
             </div>
 
             {/* Stat 2 */}
-            <div className="bg-[#094c45]/85 border border-emerald-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#10b981] text-white flex items-center justify-center mb-1">
-                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
-                4,218
+              <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 tracking-tight leading-none mt-0.5">
+                {individualRankings.length} / {vendorRankings.length}
               </div>
-              <div className="text-[11px] text-[#a7f3d0] font-medium mt-1">
-                Đã được duyệt
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
+                Chuyên gia / Vendor
               </div>
             </div>
 
             {/* Stat 3 */}
-            <div className="bg-[#163a82]/85 border border-indigo-400/35 rounded-xl px-3 py-2 flex flex-col items-center justify-center text-center shadow-sm">
-              <div className="w-5 h-5 rounded-md bg-[#6366f1] text-white flex items-center justify-center mb-1">
-                <TrendingUp className="w-3.5 h-3.5 stroke-[2.4]" />
+            <div className="bg-white border border-[#dce9ff] rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mb-1">
+                <TrendingUp className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
-              <div className="text-lg font-bold text-white tracking-tight leading-none mt-0.5">
+              <div className="text-lg font-bold font-mono tabular-nums text-[#004ac6] tracking-tight leading-none mt-0.5">
                 +32%
               </div>
-              <div className="text-[11px] text-[#c7d2fe] font-medium mt-1">
+              <div className="text-[11px] text-[#565e74] font-medium mt-1">
                 Tăng so với tháng trước
               </div>
             </div>
@@ -112,10 +112,10 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveSubnav(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-[#1864f3] text-white shadow-sm shadow-blue-500/20'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50'
+                  ? 'bg-[#004ac6] text-white shadow-sm'
+                  : 'bg-white text-[#565e74] border border-[#dce9ff] hover:bg-[#eff4ff] hover:text-[#0b1c30]'
               }`}
             >
               {tab.label}
@@ -125,6 +125,7 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
       </div>
 
       {/* 3. ROW 1: Profile & Points, My Contributions, Monthly Target */}
+      {(activeSubnav === 'overview' || activeSubnav === 'history' || activeSubnav === 'badges') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Card 1: Profile & Points */}
         <div className="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-4">
@@ -230,17 +231,20 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               </svg>
               <span className="absolute font-black text-sm text-slate-900">82%</span>
             </div>
-            <span className="text-[11px] font-semibold text-slate-600 mt-1">
+            <span className="text-[11px] font-semibold text-slate-600 mt-1 font-mono tabular-nums">
               1,860 / 2,250 điểm
             </span>
           </div>
         </div>
       </div>
+      )}
 
       {/* 4. ROW 2: Personal Leaderboard, Vendor Leaderboard, Recent Contributions */}
+      {(activeSubnav === 'overview' || activeSubnav === 'individual' || activeSubnav === 'vendor' || activeSubnav === 'history') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Left: Bảng xếp hạng cá nhân */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'individual') && (
+        <div className={`${activeSubnav === 'individual' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <div className="flex items-center gap-1.5">
               <Trophy className="w-4 h-4 text-amber-500" />
@@ -248,9 +252,21 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
                 Bảng xếp hạng cá nhân <span className="text-slate-400 font-normal">(Tháng này)</span>
               </h4>
             </div>
-            <button className="text-[11px] font-semibold text-blue-600 hover:underline">
-              Xem tất cả →
-            </button>
+            {activeSubnav === 'overview' ? (
+              <button
+                onClick={() => setActiveSubnav('individual')}
+                className="text-[11px] font-semibold text-[#004ac6] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Xem tất cả →
+              </button>
+            ) : (
+              <button
+                onClick={() => setActiveSubnav('overview')}
+                className="text-[11px] font-semibold text-[#004ac6] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              >
+                ← Tổng quan
+              </button>
+            )}
           </div>
 
           <div className="space-y-2 my-1 text-xs">
@@ -294,19 +310,33 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
             ))}
           </div>
         </div>
+        )}
 
         {/* Center: Bảng xếp hạng 7 Vendor */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'vendor') && (
+        <div className={`${activeSubnav === 'vendor' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <div className="flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-blue-600" />
+              <Users className="w-4 h-4 text-[#004ac6]" />
               <h4 className="font-bold text-xs text-slate-900">
                 Bảng xếp hạng Vendor <span className="text-slate-400 font-normal">(Tháng này)</span>
               </h4>
             </div>
-            <button className="text-[11px] font-semibold text-blue-600 hover:underline">
-              Xem tất cả →
-            </button>
+            {activeSubnav === 'overview' ? (
+              <button
+                onClick={() => setActiveSubnav('vendor')}
+                className="text-[11px] font-semibold text-[#004ac6] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Xem tất cả →
+              </button>
+            ) : (
+              <button
+                onClick={() => setActiveSubnav('overview')}
+                className="text-[11px] font-semibold text-[#004ac6] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              >
+                ← Tổng quan
+              </button>
+            )}
           </div>
 
           <div className="space-y-1.5 my-1 text-xs">
@@ -345,11 +375,13 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
             ))}
           </div>
         </div>
+        )}
 
         {/* Right: Hoạt động đóng góp gần đây */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        {(activeSubnav === 'overview' || activeSubnav === 'history') && (
+        <div className={`${activeSubnav === 'history' ? 'lg:col-span-12' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <Clock className="w-4 h-4 text-blue-600" />
+            <Clock className="w-4 h-4 text-[#004ac6]" />
             <h4 className="font-bold text-xs text-slate-900">Hoạt động đóng góp gần đây</h4>
           </div>
 
@@ -395,19 +427,21 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
             </div>
           </div>
         </div>
+        )}
       </div>
+      )}
 
       {/* 5. ROW 3: Achievement Badges, Next Milestone, Action Button */}
+      {(activeSubnav === 'overview' || activeSubnav === 'badges') && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Left: Huy hiệu thành tích */}
-        <div className="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div className={`${activeSubnav === 'badges' ? 'lg:col-span-7' : 'lg:col-span-5'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
             <Award className="w-4 h-4 text-amber-500" />
             <h4 className="font-bold text-xs text-slate-900">Huy hiệu thành tích</h4>
           </div>
 
           <div className="grid grid-cols-5 gap-2 my-2 text-center">
-            {/* Badge 1 */}
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shadow-xs">
                 <BookOpen className="w-5 h-5" />
@@ -417,7 +451,6 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               </span>
             </div>
 
-            {/* Badge 2 */}
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shadow-xs">
                 <Wrench className="w-5 h-5" />
@@ -427,7 +460,6 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               </span>
             </div>
 
-            {/* Badge 3 */}
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shadow-xs">
                 <Lightbulb className="w-5 h-5" />
@@ -437,7 +469,6 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               </span>
             </div>
 
-            {/* Badge 4 */}
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-xs">
                 <Users className="w-5 h-5" />
@@ -447,7 +478,6 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               </span>
             </div>
 
-            {/* Badge 5 */}
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
                 <Trophy className="w-5 h-5" />
@@ -460,9 +490,9 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
         </div>
 
         {/* Center: Mốc tiếp theo */}
-        <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div className={`${activeSubnav === 'badges' ? 'lg:col-span-5' : 'lg:col-span-4'} bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between`}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-            <Shield className="w-4 h-4 text-blue-600" />
+            <Shield className="w-4 h-4 text-[#004ac6]" />
             <h4 className="font-bold text-xs text-slate-900">Mốc tiếp theo</h4>
           </div>
 
@@ -474,23 +504,49 @@ export const RankingModule: React.FC<RankingModuleProps> = ({
               <div className="font-bold text-xs text-slate-900">Chuyên gia cao cấp</div>
               <div className="text-[11px] text-slate-500">Cần thêm 140 điểm để nâng cấp</div>
               <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden mt-1.5">
-                <div className="h-full bg-blue-600 rounded-full" style={{ width: '93%' }} />
+                <div className="h-full bg-[#004ac6] rounded-full" style={{ width: '93%' }} />
               </div>
             </div>
           </div>
         </div>
 
         {/* Right: Nút hành động Đóng góp ngay */}
+        {activeSubnav === 'overview' && (
         <div className="lg:col-span-3 flex items-center justify-center">
           <button
             onClick={onOpenNewModal}
-            className="w-full h-full min-h-[90px] bg-gradient-to-r from-[#1864f3] to-[#0d4fe0] hover:from-blue-600 hover:to-blue-700 text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all cursor-pointer p-4 text-center"
+            className="w-full h-full min-h-[90px] bg-[#004ac6] hover:bg-[#003ea8] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer p-4 text-center"
           >
             <Send className="w-5 h-5" />
             <span>Đóng góp tri thức ngay</span>
           </button>
         </div>
+        )}
       </div>
+      )}
+
+      {/* 6. RULES VIEW */}
+      {activeSubnav === 'rules' && (
+        <div className="bg-white rounded-2xl p-5 border border-[#dce9ff] shadow-sm space-y-3 text-xs">
+          <h3 className="font-bold text-sm text-[#0b1c30] border-b border-[#eff4ff] pb-2">
+            Quy tắc tính điểm & Vinh danh đóng góp tri thức
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { action: 'Báo cáo sự cố & xác minh nguyên nhân', pts: '+40 điểm', note: 'Sau khi Chuyên gia xác minh đạt chuẩn' },
+              { action: 'Xuất bản SOP / Sổ tay kỹ thuật mới', pts: '+80 điểm', note: 'Sau khi Ban Phê duyệt thông qua' },
+              { action: 'Đề xuất cải tiến có định lượng KPI', pts: '+100 điểm', note: 'Có minh chứng trước/sau tại hiện trường' },
+              { action: 'Giải pháp SOS được nghiệm thu', pts: '+45 điểm', note: 'Được tác giả ca SOS chọn là đáp án chuẩn' },
+            ].map((rule, idx) => (
+              <div key={idx} className="p-3.5 rounded-xl bg-[#f8f9ff] border border-[#dce9ff] space-y-1">
+                <div className="font-mono font-bold text-sm text-[#004ac6] tabular-nums">{rule.pts}</div>
+                <div className="font-bold text-[#0b1c30]">{rule.action}</div>
+                <div className="text-[11px] text-[#565e74]">{rule.note}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

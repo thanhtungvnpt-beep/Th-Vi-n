@@ -12,6 +12,14 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../types';
 
+export interface HeaderNotificationItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  targetTab: string;
+  severity: 'urgent' | 'warning' | 'info';
+}
+
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -21,6 +29,8 @@ interface HeaderProps {
   onToggleMobileView: () => void;
   isDarkMode?: boolean;
   onToggleDarkMode?: () => void;
+  notifications?: HeaderNotificationItem[];
+  onNavigateTab?: (tabId: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -32,8 +42,11 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileView,
   isDarkMode = false,
   onToggleDarkMode,
+  notifications = [],
+  onNavigateTab,
 }) => {
   const [showRoleMenu, setShowRoleMenu] = useState(false);
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
 
   const roleLabels: Record<UserRole, { title: string; subtitle: string; color: string }> = {
     admin: { title: 'Quản trị viên', subtitle: 'Toàn quyền hệ thống', color: 'bg-purple-600' },
@@ -48,8 +61,13 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-[60px] bg-[#091838] border-b border-[#16274e] flex items-center justify-between px-4 sticky top-0 z-40 select-none">
       {/* Brand Logo & Name */}
-      <div className="flex items-center gap-3 min-w-[240px]">
-        <div className="w-9 h-9 rounded-xl bg-[#1a66ff] flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+      <button
+        type="button"
+        onClick={() => onNavigateTab?.('home')}
+        className="flex items-center gap-3 min-w-[240px] text-left cursor-pointer group"
+        title="Về Trang chủ · Thư viện Thiết bị"
+      >
+        <div className="w-9 h-9 rounded-xl bg-[#1a66ff] flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:bg-[#2574ff] transition-colors">
           <Settings className="w-5 h-5 animate-spin-slow stroke-[2.2]" />
         </div>
         <div>
@@ -60,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({
             Technical Knowledge Hub
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Center Search Bar */}
       <div className="flex-1 max-w-[560px] mx-4 hidden md:block">
@@ -159,22 +177,73 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* LIVE Status Badge */}
-        <div className="bg-[#042f1f] border border-[#10b981]/50 px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></span>
-          <span className="text-[#34d399] text-[11px] font-bold tracking-wider">LIVE</span>
-        </div>
+        {/* Notification Bell with Live Action Center */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setShowNotifMenu((prev) => !prev);
+              setShowRoleMenu(false);
+            }}
+            className="relative text-slate-300 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
+            title={
+              notifications.length > 0
+                ? `${notifications.length} việc cần xử lý`
+                : 'Không có thông báo tồn đọng'
+            }
+          >
+            <Bell className="w-5 h-5" />
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[10px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center border-2 border-[#091838] tabular-nums">
+                {notifications.length}
+              </span>
+            )}
+          </button>
 
-        {/* Notification Bell */}
-        <button
-          className="relative text-slate-300 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
-          title="12 thông báo mới"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-[#091838]">
-            12
-          </span>
-        </button>
+          {showNotifMenu && (
+            <div className="absolute right-0 mt-2 w-80 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-2 z-50 text-xs">
+              <div className="px-3 py-2 border-b border-slate-800 flex items-center justify-between">
+                <span className="font-bold text-white">Tác vụ cần xử lý ({notifications.length})</span>
+                <span className="text-[10px] text-blue-300 font-mono">Đồng bộ trực tiếp</span>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-slate-800/80 my-1">
+                {notifications.length === 0 ? (
+                  <div className="p-4 text-center text-slate-400">
+                    Mọi hàng đợi đều đã được xử lý xong.
+                  </div>
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        onNavigateTab?.(n.targetTab);
+                        setShowNotifMenu(false);
+                      }}
+                      className="w-full text-left px-3 py-2.5 hover:bg-slate-800/80 rounded-xl transition-colors flex items-start gap-2.5 cursor-pointer"
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                          n.severity === 'urgent'
+                            ? 'bg-red-500'
+                            : n.severity === 'warning'
+                            ? 'bg-amber-400'
+                            : 'bg-blue-400'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-white font-semibold line-clamp-1">{n.title}</div>
+                        <div className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                          {n.subtitle}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* User Profile */}
         <div className="flex items-center gap-2.5 pl-1 cursor-pointer group">

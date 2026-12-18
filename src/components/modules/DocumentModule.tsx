@@ -204,12 +204,10 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Sync top-bar global search query smoothly when typed
+  // Sync top-bar global search query smoothly
   useEffect(() => {
-    if (globalSearchQuery.trim()) {
-      setShelfSearch(globalSearchQuery);
-      setKeyword(globalSearchQuery);
-    }
+    setShelfSearch(globalSearchQuery);
+    setKeyword(globalSearchQuery);
   }, [globalSearchQuery]);
 
   const activeBook = useMemo(
@@ -607,22 +605,32 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
     }
   };
 
-  // Legacy E-Docs Filtering
-  const categories = [
-    { id: 'all', label: 'Tất cả (1,248)' },
-    { id: 'manual', label: 'Manual (342)' },
-    { id: 'sop', label: 'SOP (418)' },
-    { id: 'diagram', label: 'Sơ đồ điện (215)' },
-    { id: 'drawing', label: 'Bản vẽ kỹ thuật (184)' },
-    { id: 'spare_parts', label: 'Phụ tùng thay thế (89)' },
-  ];
+  // Legacy E-Docs Filtering with Live Counts
+  const categories = useMemo(
+    () => [
+      { id: 'all', label: `Tất cả (${documents.length})` },
+      { id: 'manual', label: `Manual (${documents.filter((d) => d.type === 'manual').length})` },
+      { id: 'sop', label: `SOP (${documents.filter((d) => d.type === 'sop').length})` },
+      { id: 'diagram', label: `Sơ đồ điện (${documents.filter((d) => d.type === 'diagram').length})` },
+      { id: 'drawing', label: `Bản vẽ kỹ thuật (${documents.filter((d) => d.type === 'drawing').length})` },
+      { id: 'spare_parts', label: `Phụ tùng thay thế (${documents.filter((d) => d.type === 'spare_parts').length})` },
+    ],
+    [documents]
+  );
 
   const filteredDocs = documents.filter((doc) => {
     if (selectedCategory !== 'all' && doc.type !== selectedCategory) return false;
     if (keyword.trim()) {
-      const q = keyword.toLowerCase();
-      if (!doc.title.toLowerCase().includes(q) && !doc.code.toLowerCase().includes(q))
+      const q = keyword.trim().toLowerCase();
+      if (
+        !doc.title.toLowerCase().includes(q) &&
+        !doc.code.toLowerCase().includes(q) &&
+        !doc.machine.toLowerCase().includes(q) &&
+        !doc.vendor.toLowerCase().includes(q) &&
+        !doc.summary.toLowerCase().includes(q)
+      ) {
         return false;
+      }
     }
     if (vendor !== 'Tất cả' && doc.vendor !== vendor) return false;
     if (format !== 'Tất cả' && doc.fileFormat !== format) return false;
@@ -1017,10 +1025,10 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
                     key={cat.id}
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
-                        ? 'bg-[#1864f3] text-white shadow-sm shadow-blue-500/20'
-                        : 'bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50'
+                        ? 'bg-[#004ac6] text-white shadow-sm'
+                        : 'bg-white text-[#565e74] border border-[#dce9ff] hover:bg-[#eff4ff] hover:text-[#0b1c30]'
                     }`}
                   >
                     {cat.label}
@@ -1032,7 +1040,7 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
             <button
               type="button"
               onClick={onOpenUploadModal}
-              className="px-4 py-2 bg-[#1864f3] hover:bg-[#1456d8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm shadow-blue-500/25 cursor-pointer"
+              className="px-4 py-2 bg-[#004ac6] hover:bg-[#003ea8] text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Tải lên tài liệu</span>
@@ -1126,6 +1134,31 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
                 </span>
               </div>
 
+              {filteredDocs.length === 0 ? (
+                <div className="bg-white rounded-2xl p-10 border border-[#dce9ff] text-center space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#eff4ff] text-[#004ac6] flex items-center justify-center mx-auto">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="text-sm font-bold text-[#0b1c30]">
+                    Không tìm thấy tài liệu E-Docs phù hợp
+                  </div>
+                  <p className="text-xs text-[#565e74]">
+                    Thử xóa bộ lọc hoặc thay đổi từ khóa tìm kiếm để xem toàn bộ tài liệu kỹ thuật.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKeyword('');
+                      setVendor('Tất cả');
+                      setFormat('Tất cả');
+                      setSelectedCategory('all');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#004ac6] text-white text-xs font-semibold hover:bg-[#003ea8] transition-colors cursor-pointer"
+                  >
+                    Hiển thị tất cả tài liệu
+                  </button>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {filteredDocs.map((doc) => (
                   <div
@@ -1203,6 +1236,7 @@ export const DocumentModule: React.FC<DocumentModuleProps> = ({
                   </div>
                 ))}
               </div>
+              )}
             </div>
           </div>
         </div>

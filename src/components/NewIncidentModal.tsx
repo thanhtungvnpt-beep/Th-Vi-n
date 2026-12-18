@@ -111,7 +111,7 @@ export const NewIncidentModal: React.FC<NewIncidentModalProps> = ({
         {/* AI Pre-fill Banner if converted from AI */}
         {fromAi && (
           <div className="px-5 py-2.5 bg-blue-50 border-b border-blue-200 flex items-start gap-2.5 text-blue-900 text-xs">
-            <Sparkles className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5 animate-pulse" />
+            <Sparkles className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <strong className="font-bold text-blue-800 block text-[11px]">
                 ĐÃ TỰ ĐỘNG ĐIỀN DỮ LIỆU TỪ SMARTGUARD AI
